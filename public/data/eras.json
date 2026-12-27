@@ -1,0 +1,26 @@
+[
+ {
+  "id": "1-classico",
+  "inicio": "2002-03-08",
+  "fim": "2002-12-31",
+  "nome": "Reino dos Duelistas (LOB, MRD, SRL, PSV)"
+ },
+ {
+  "id": "2-reino-duelistas",
+  "inicio": "2003-01-01",
+  "fim": "2003-12-31",
+  "nome": "Cidade Batalha (LON, LOD, PGD, MFC, DCR)"
+ },
+ {
+  "id": "3-memoria",
+  "inicio": "2004-01-01",
+  "fim": "2004-12-31",
+  "nome": "Doma / Mundo da Memória (IOC, AST, SOD, RDS)"
+ },
+ {
+  "id": "4-goat",
+  "inicio": "2005-01-01",
+  "fim": "2005-12-31",
+  "nome": "GOAT final (FET, TLM e promos de 2005)"
+ }
+]

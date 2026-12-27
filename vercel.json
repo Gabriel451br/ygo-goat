@@ -1,0 +1,7 @@
+{
+  "redirects": [{ "source": "/", "destination": "/historia.html", "permanent": false }],
+  "functions": {
+    "api/sync.js": { "maxDuration": 300, "includeFiles": "public/data/**" },
+    "api/carta.js": { "maxDuration": 15 }
+  }
+}

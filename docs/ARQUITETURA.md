@@ -1,0 +1,102 @@
+# Arquitetura técnica
+
+> **Versão 2:** `css/ui.css` (sistema visual), `js/conta.js`, `js/economia.js`, `js/gente.js`, `js/online.js`, `js/fx.js`, `js/som.js` e `js/icones.js` são novos. Veja as seções 12 a 18 de `MECANICAS.md`.
+
+É um site **100% estático** (HTML + JS em módulos ES, sem framework e sem bundler), com duas funções serverless opcionais para as imagens das cartas. O duelo roda inteiro no navegador, num Web Worker com o motor oficial do EDOPro compilado para WebAssembly.
+
+```
+ navegador ────────────────────────────────────────────────────────────────┐
+ │ historia.html  (modo história: mapa, diálogos, missões, loja)           │
+ │ jogo.html      (Duelo Livre, deck builder, coleção, mais/cheats)        │
+ │ duelo.html     (interface do duelo) ── postMessage ──► engine/worker.js │
+ │        ▲                                               │  ocgcore-wasm  │
+ │        │ localStorage: save "ygo-goat-save-v1"         │  duel.mjs      │
+ │        └── js/save.js · js/progresso.js · js/historia-dados.js  ai.mjs  │
+ └──────────────────────────────────────────────────────────────────────────┘
+        │ GET /api/carta?id=…  (imagem da carta, Blob privado da Vercel)
+```
+
+## Arquivos principais (`app/public`)
+
+| Arquivo | Linhas | Função |
+|---|---|---|
+| `historia.html` | ~1000 | Modo história. Telas: título, criação de personagem, mapa andável (canvas 240×160 escalado, sprites LPC, colisão por retângulos `TELAS[].bloqueios`), mapas de nós (ilha e Battle City), diálogos com retratos, menus, loja, missões e pós-duelo. |
+| `js/historia-dados.js` | ~380 | **Dados da história**: cenários, NPCs, falas, diálogos de duelistas, missões, nós da ilha e do Battle City, pacotes, portões. Para adicionar conteúdo, quase sempre é só mexer aqui. |
+| `duelo.html` | ~660 | Interface do duelo: campo, mão, prompts do motor (cartas, posição, alvos, correntes, tributos), animações, cara ou coroa e tela final com XP e drops. Recebe `?op=<id>&volta=historia&nome=`. |
+| `engine/worker.js` | ~160 | Web Worker. Carrega o core e os dados, monta o duelo, faz a ponte entre os prompts do motor e a tela (esconde as cartas do oponente), roda a IA no lado do computador e cuida da troca de lados do cara ou coroa. |
+| `engine/duel.mjs` | ~150 | Wrapper do `ocgcore-wasm`: cria o duelo, carrega os decks, faz o loop de mensagens, consulta zonas e guarda o vencedor. A fonte é `engine-src/duel.mjs`. |
+| `engine/ai.mjs` | ~375 | IA (veja `REGRAS.md`). A fonte é `engine-src/ai.mjs`. |
+| `jogo.html` | ~355 | Duelo Livre, deck builder (vários decks), coleção com filtros e a aba Mais (exportar/importar save e códigos). |
+| `js/save.js` | ~90 | Save: carregar/salvar, vários decks, validação de deck, novo jogo, sorteio de drops e códigos de trapaça. |
+| `js/progresso.js` | ~95 | XP, níveis, arquétipos, trilhas e migração de saves antigos. |
+| `js/retratos.js` | 8 | Recorte dos retratos nas folhas de sprites. |
+| `personagens.html` | ~200 | Galeria: importa retratos do usuário (IndexedDB) que substituem os padrão. |
+| `index.html` | — | Banco de cartas pesquisável. |
+
+## Dados gerados
+
+| Arquivo | Tamanho | Conteúdo |
+|---|---|---|
+| `data/cartas_goat.json` | ~1 MB | 1.698 cartas: `id`, `senha`, `nome`, `nome_pt`, `tipo`, `subtipos`, `raca`, `atributo`, `nivel`, `atk`, `def`, `texto`, `texto_pt`, `limite`, `estreia`, `set`, `codigo_set`, `raridade`, `era` |
+| `data/campanha.json` | ~175 KB | `starters`, `arquetipos`, `oponentes`, `extras`, `genericos`, cada um com `deck {main, extra}` e `drops [[id, peso]]` |
+| `data/decks.json` | — | Decks prontos para o "Duelo rápido" |
+| `engine/data/cards_ocg.json` | ~1 MB | Dados de todas as cartas no formato do core |
+| `engine/data/scripts.json` | ~2,7 MB | Scripts Lua das cartas do pool + utilitários. Os patches de `engine-patches/` têm prioridade |
+| `engine/data/strings.json` | — | Textos do sistema e das cartas em PT |
+| `img/atlas.json` | — | Coordenadas de retratos, cenários e artes de pacote |
+
+## Formato do save (`localStorage["ygo-goat-save-v1"]`)
+
+```jsonc
+{
+  "v": 1,
+  "starter": "dragao",
+  "colecao": { "89631139": 3, "...": 1 },       // idCarta → cópias
+  "decks": [ { "nome": "Deck 1", "main": [ids], "extra": [ids] } ],
+  "deckAtivo": 0,                                // "deck" aponta para decks[deckAtivo]
+  "moedas": 1200, "xp": 5400,
+  "vitorias": { "lia": 2, "kaiba": 1 }, "derrotas": { "lia": 1 }, "duelos": 9,
+  "arquetipos": ["dragao", "magos"], "arquetipo": "magos", "trilha": { "magos": 6 },
+  "cheats": { "moedas": false, "cartas": false },
+  "historia": {                                   // estado do modo história
+    "nome": "Gabriel", "visual": { ... }, "cap": 3, "tela": "praca_l", "x": 120, "y": 150,
+    "flags": { "fim": true, "bc": true, "locOk": true, ... },
+    "estrelas": 10, "missoes": { "yugi": "feita", "serenity": "ativa" },   // itens e objetos examinados ficam em flags
+    "duelo": { "op": "marik", "antes": { "v": 0, "d": 0 }, "no": "dirigivel" }   // duelo em andamento
+  }
+}
+```
+
+- **Exportar e importar** pela aba Mais gera ou lê esse mesmo JSON.
+- **Ida e volta do duelo:** `historia.html` grava `historia.duelo` e abre `duelo.html`. O duelo grava o resultado no save e volta. Ao voltar, `posDuelo()` compara as vitórias e derrotas com `antes` para saber o resultado e rodar as cenas.
+
+## Pipeline de build (`app/scripts/build.sh`)
+
+1. **Clona as fontes abertas:**
+   - `ProjectIgnis/LFLists`: banlist GOAT;
+   - `ProjectIgnis/BabelCDB`: bancos `.cdb`;
+   - `ProjectIgnis/CardScripts`: Lua;
+   - `ProjectIgnis/Distribution`: strings em PT;
+   - `iconmaster5326/YGOJSON`: sets, datas e raridades.
+2. **`build_cards.py`:** gera o pool GOAT com a era de cada carta (1-clássico, 2-reino-duelistas, 3-memória, 4-goat), o set de estreia e a raridade.
+3. **`build_campaign.py`:** monta os decks e drops a partir das listas declaradas no próprio script. Para adicionar um duelista, é aqui.
+4. **`build_engine.py`:** gera os dados do motor e aplica `engine-patches/`.
+5. **`build_bonecos.mjs`:** baixa camadas do Universal LPC (lista em `lpc_paths.txt`), recolore, monta os personagens do mapa e grava os créditos em `img/lpc-creditos.txt`.
+
+## Como adicionar coisas
+
+- **Duelista novo:**
+  1. `op(...)` em `EXTRAS` no `build_campaign.py`;
+  2. nome em `NOMES` e falas em `DUELISTAS` no `historia-dados.js`;
+  3. colocar num nó (`op:`) ou numa missão;
+  4. retrato: quadro 64×64 numa folha, com a entrada em `atlas.json`.
+- **Missão:** um objeto em `MISSOES` com `id, titulo, quem, cap, disponivel, oferta, objetivo, pronta, fim, premio` e, se quiser, `duelo: {npc, op}` ou `ao(c)`.
+- **Pacote:** entrada em `PACOTES`, com o nome do set igual ao do YGOJSON e a etapa `cap`.
+- **Correção de carta:** colocar o `.lua` corrigido em `engine-patches/` e rodar o build.
+
+## Hospedagem atual
+
+- **Vercel, projeto `ygo-goat`:** região `gru1`, output `public/`, redirecionamento de `/` para `/historia.html`.
+- **Funções:**
+  - `api/carta.js`: lê `cartas/<id>.jpg` do Blob privado;
+  - `api/sync.js`: baixa as imagens da YGOPRODeck em lotes, de forma idempotente, uma única vez.

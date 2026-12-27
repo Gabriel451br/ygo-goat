@@ -1,0 +1,21 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const pub = resolve(process.argv[2] || 'app/public');
+const camp = JSON.parse(readFileSync(pub + '/data/campanha.json'));
+const pool = JSON.parse(readFileSync(pub + '/data/cartas_goat.json'));
+const nome = Object.fromEntries(pool.map((c) => [c.id, c.nome]));
+const d = await import(pathToFileURL(pub + '/js/historia-dados.js').href);
+let o = '';
+o += '### Arquétipos\n\n| Chave | Nome | Como libera | Kit | Trilha (nível → carta) |\n|---|---|---|---|---|\n';
+for (const [k, a] of Object.entries(camp.arquetipos)) o += `| ${k} | ${a.icone} ${a.nome} | ${a.desbloqueio} | ${a.kit.length} cartas | ${a.trilha.map(([n, id]) => `${n}: ${nome[id]}`).join('; ')} |\n`;
+const tab = (l, t) => { o += `\n### ${t}\n\n| id | Nome | Dificuldade (1-10) | IA (1-5) | Nível recomendado | Nível mínimo | Deck |\n|---|---|---|---|---|---|---|\n`; for (const x of l) o += `| ${x.id} | ${x.nome} | ${x.nivel} | ${x.ia} | ${x.rec} | ${x.min || '—'} | ${x.deck.main.length} + ${x.deck.extra.length} extra |\n`; };
+tab(camp.oponentes, 'Oponentes da história principal (ordem do Reino dos Duelistas)');
+tab(camp.extras, 'Duelistas extras (missões, ilha e Battle City)');
+o += `\n### Duelistas genéricos\n\n${camp.genericos.length} decks gerados por tema e dificuldade (ids gen<dificuldade>_<tema>). O jogo escolhe um perto do nível do jogador, dentro da faixa do local.\n`;
+o += '\n### Pacotes da loja\n\n| Set | Nome no jogo | Preço | Libera (cap) |\n|---|---|---|---|\n';
+for (const p of d.PACOTES) o += `| ${p.set} | ${p.nome} | ${p.preco} | ${p.cap} |\n`;
+o += '\n### Missões\n\n| id | Título | Quem dá | Capítulo | Prêmio |\n|---|---|---|---|---|\n';
+for (const m of d.MISSOES) { const p = m.premio || {}; o += `| ${m.id} | ${m.titulo} | ${m.quem} | ${m.cap || 1} | ${[p.moedas ? p.moedas + ' moedas' : '', p.arquetipo ? 'arquétipo ' + p.arquetipo : '', ...(p.cartas || [])].filter(Boolean).join(', ')} |\n`; }
+o += `\nPortões de nível: ${Object.entries(d.PORTOES).map(([k, v]) => `${k} ${v}`).join(', ')}.\n`;
+process.stdout.write(o);

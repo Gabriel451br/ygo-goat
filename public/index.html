@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yu-Gi-Oh GOAT · cartas</title>
+<style>
+body{margin:0;background:#0a0c18;color:#eef1ff;font:16px/1.5 system-ui,sans-serif}
+header{padding:20px 16px 8px}h1{margin:0;font-size:24px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px}
+select,input{font:16px system-ui;padding:8px;border-radius:8px;border:1px solid #39436f;background:#171c36;color:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:8px 16px 40px}
+.grid figure{margin:0}.grid img{width:100%;aspect-ratio:59/86;object-fit:cover;border-radius:4px;background:#212849;display:block}
+.grid figcaption{font-size:12px;line-height:1.25;margin-top:4px;opacity:.85}
+</style></head><body>
+<header><h1>Banco de cartas GOAT</h1><p><a href="/jogo.html" style="color:#f3bd4d;font-weight:700">▶ Jogar</a> · <a href="/jogo.html?tab=duelistas" style="color:#f3bd4d">Duelo livre</a> · <a href="/personagens.html" style="color:#f3bd4d">Galeria de duelistas →</a></p><p id="info">Carregando…</p></header>
+<div class="bar"><select id="era"></select><input id="busca" placeholder="Buscar carta"></div>
+<div class="grid" id="grid"></div>
+<script>
+{
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let cartas = [], eras = [];
+  const grid = document.getElementById('grid'), era = document.getElementById('era'), busca = document.getElementById('busca');
+  const render = () => {
+    const q = busca.value.trim().toLowerCase();
+    const lista = cartas.filter((c) => (!era.value || c.era === era.value) &&
+      (!q || (c.nome + ' ' + (c.nome_pt || '')).toLowerCase().includes(q))).slice(0, 120);
+    grid.innerHTML = lista.map((c) => `<figure><img loading="lazy" alt="${esc(c.nome)}" src="/api/carta?id=${Number(c.senha)}"><figcaption>${esc(c.nome_pt || c.nome)}</figcaption></figure>`).join('');
+  };
+  Promise.all([fetch('/data/cartas_goat.json').then((r) => r.json()), fetch('/data/eras.json').then((r) => r.json())]).then(([c, e]) => {
+    cartas = c; eras = e;
+    era.innerHTML = '<option value="">Todas as eras</option>' + eras.map((x) => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('');
+    document.getElementById('info').textContent = `${cartas.length} cartas · mostrando até 120 por vez`;
+    render();
+  });
+  era.addEventListener('change', render); busca.addEventListener('input', render);
+}
+</script></body></html>

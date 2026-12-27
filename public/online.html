@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0c18"><title>Duelo online · Lendas das Eras</title>
+<link rel="stylesheet" href="/css/ui.css">
+<style>
+body{background:radial-gradient(100% 50% at 50% 0,#1a3a55,var(--bg) 70%) fixed}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 14px 110px}h1{font-size:30px;margin:0 0 4px}h2{font-size:18px;margin:20px 0 8px}
+.cod{font:800 52px var(--ti);letter-spacing:.16em;text-align:center;color:var(--gold);padding:10px 0 4px .16em}
+.sala,.rk{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pulso{width:12px;height:12px;border-radius:50%;background:var(--jade);display:inline-block;animation:p 1.2s infinite}@keyframes p{50%{opacity:.2}}
+</style></head><body><main id="m"><p class="muted">Carregando…</p></main><nav class="dock" id="nav"></nav><div id="toast"></div>
+<script type="module">
+import { carregar, salvar, validar, usarDeck } from '/js/save.js';
+import { comToken, logado, conta, puxar } from '/js/conta.js';
+import { icone } from '/js/icones.js';
+import { tocar, efeito } from '/js/som.js';
+const $ = (i) => document.getElementById(i), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+$('nav').innerHTML = `<a href="/historia.html">${icone('mapa')}Mapa</a><a href="/jogo.html?tab=duelistas">${icone('duelo')}Duelo Livre</a><a href="/jogo.html?tab=deck">${icone('deck')}Deck</a><a class="on" href="/online.html">${icone('online')}Online</a>`;
+let tt; const toast = (t) => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2200); };
+tocar('mapa');
+const pool = await fetch('/data/cartas_goat.json').then((r) => r.json()), porId = new Map(pool.map((c) => [c.id, c]));
+await puxar().catch(() => {});
+let save = carregar(), vivo = 0, privada = false;
+const deckOk = () => save && !validar(save.deck, save.colecao, porId).length;
+const deckEnv = () => ({ main: save.deck.main, extra: save.deck.extra });
+const erro = (e) => toast(e.message || 'Algo deu errado.');
+function inicio() {
+  const eu = ++vivo;
+  if (!logado()) { $('m').innerHTML = `<h1>Duelo online</h1><p class="muted">Jogue contra outra pessoa, cada um no seu aparelho.</p><div class="cx"><b>Você precisa de uma conta</b><br><span class="muted">Ela identifica você na sala e guarda seu progresso na nuvem.</span></div><a class="btn pri" href="/historia.html?conta=1">Entrar ou criar conta</a>`; return; }
+  if (!save) { $('m').innerHTML = `<h1>Duelo online</h1><p>Você ainda não tem um deck. Comece a história e pegue o seu na Kame Game.</p><a class="btn pri" href="/historia.html">Ir para a história</a>`; return; }
+  $('m').innerHTML = `<h1>Duelo online</h1><p class="muted">Crie uma sala e passe o código, ou entre na sala de alguém.</p>
+    <label class="muted">Seu deck<select class="campo" id="dk" style="margin-top:4px">${save.decks.map((d, i) => `<option value="${i}" ${i === save.deckAtivo ? 'selected' : ''}>${validar(d, save.colecao, porId).length ? '⚠' : '✓'} ${esc(d.nome)} (${d.main.length})</option>`).join('')}</select></label>
+    <p id="av" style="color:#ff9aa8;margin:6px 0 0"></p>
+    <h2>Criar sala</h2><div class="cx"><label style="display:flex;gap:10px;align-items:center;min-height:32px"><input type="checkbox" id="pv" style="width:22px;height:22px" ${privada ? 'checked' : ''}> Sala privada (só entra quem tem o código)</label><button class="btn pri" id="cr" style="width:100%;margin-top:9px">Criar sala</button></div>
+    <h2>Entrar com código</h2><form id="f" style="display:flex;gap:8px"><input class="campo" id="cd" maxlength="5" placeholder="ABCDE" autocapitalize="characters" autocomplete="off" aria-label="Código da sala" style="text-transform:uppercase;font:800 20px var(--ti);letter-spacing:.14em"><button class="btn pri" style="flex:none">Entrar</button></form>
+    <h2>Salas abertas</h2><div id="ls"><p class="muted">Procurando…</p></div><h2>Ranking</h2><div id="rk"></div>`;
+  const chk = () => { const ok = deckOk(); $('av').textContent = ok ? '' : `Este deck precisa de ajustes: ${validar(save.deck, save.colecao, porId)[0]}`; $('cr').disabled = !ok; }; chk();
+  $('dk').onchange = (e) => { usarDeck(save, +e.target.value); salvar(save); chk(); }; $('pv').onchange = (e) => (privada = e.target.checked);
+  $('cr').onclick = async () => { $('cr').disabled = true; try { const d = await comToken('sala_criar', { p_deck: deckEnv(), p_privada: privada }); esperar(d); } catch (e) { erro(e); chk(); } };
+  const entrar = async (c) => { if (!deckOk()) { toast('Seu deck precisa de ajustes.'); return; } try { const d = await comToken('sala_entrar', { p_codigo: c, p_deck: deckEnv() }); efeito('especial'); location.href = `/duelo.html?sala=${d.sala}`; } catch (e) { erro(e); } };
+  $('f').onsubmit = (e) => { e.preventDefault(); if ($('cd').value.trim().length === 5) entrar($('cd').value); else toast('O código tem 5 letras ou números.'); };
+  const vd = (x) => `${x.v}V ${x.d}D`;
+  comToken('ranking').then((r) => { if (vivo !== eu) return; $('rk').innerHTML = `<div class="cx rk"><b>Você (${esc(r.eu.nome)})</b><span class="pill ouro">${vd(r.eu)}</span></div>${r.top.map((x, i) => `<div class="cx rk"><span>${i + 1}. ${esc(x.nome)}</span><span class="pill">${vd(x)}</span></div>`).join('')}`; }).catch(() => {});
+  (async () => { while (vivo === eu) { if (!document.hidden) try { const l = await comToken('salas_abertas'); if (vivo !== eu) return; $('ls').innerHTML = l.map((s) => `<div class="cx sala"><div><b>${esc(s.nome)}</b><br><span class="muted">${vd(s)}</span></div><button class="btn sm pri" data-c="${s.codigo}">Desafiar</button></div>`).join('') || '<p class="muted">Nenhuma sala aberta agora. Crie a sua!</p>'; $('ls').querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => entrar(b.dataset.c))); } catch (e) { if (vivo === eu) $('ls').innerHTML = `<p class="muted">${esc(e.message)}</p>`; if (!logado()) return inicio(); } await new Promise((r) => setTimeout(r, 4000)); } })();
+}
+function esperar(d) {
+  const eu = ++vivo;
+  $('m').innerHTML = `<h1>Sua sala</h1><p class="muted">Passe este código para o outro jogador. Ele abre ygo-goat.vercel.app/online.html, entra na conta dele e digita o código.</p><div class="cx"><div class="cod">${d.codigo}</div><p style="text-align:center;margin:0 0 6px"><span class="pulso"></span> Esperando alguém entrar…</p></div><div class="col"><button class="btn pri" id="sh">Compartilhar código</button><button class="btn" id="fx">Fechar sala</button></div>`;
+  $('sh').onclick = async () => { const t = `Bora duelar? Entra em ${location.origin}/online.html e usa o código ${d.codigo}`; try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast('Mensagem copiada.'); } } catch {} };
+  $('fx').onclick = async () => { try { await comToken('sala_fim', { p_sala: d.sala, p_vencedor: null }); } catch {} inicio(); };
+  (async () => { while (vivo === eu) { try { const r = await comToken('msg_ler', { p_sala: d.sala, p_desde: 0 }); if (vivo !== eu) return; if (r.estado === 'jogo') { efeito('especial'); location.href = `/duelo.html?sala=${d.sala}`; return; } } catch (e) { erro(e); } await new Promise((r) => setTimeout(r, 1500)); } })();
+}
+inicio();
+void conta;
+</script></body></html>

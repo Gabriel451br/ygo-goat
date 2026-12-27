@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personagens · Yu-Gi-Oh GOAT</title>
+<style>
+:root{--bg:#0a0c18;--card:#171c36;--line:#39436f;--ink:#eef1ff;--gold:#f3bd4d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,.band{padding:16px}h1{margin:0 0 4px;font-size:26px}h2{font-size:19px;margin:0 0 8px}
+p{margin:4px 0}.muted{opacity:.75;font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+button,select,input[type=number]{font:16px system-ui;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#212849;color:inherit}
+button.pri{background:var(--gold);color:#1b140c;border-color:var(--gold);font-weight:600}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:8px;background:var(--gold);color:#1b140c;font-weight:600;cursor:pointer}
+label.file input{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.cell{background:#10142a;border:1px solid var(--line);border-radius:8px;padding:6px}
+.cell canvas{width:100%;aspect-ratio:1;object-fit:contain;display:block;image-rendering:pixelated;background:#070917;border-radius:4px}
+.cell select{width:100%;font-size:14px;min-height:36px;margin-top:6px;padding:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.duel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.duel .main{aspect-ratio:1;background:#070917;display:grid;place-items:center}
+.duel .main img,.duel .main svg{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.duel .nm{padding:8px 10px 2px;font-weight:600}.duel .era{padding:0 10px;font-size:13px;opacity:.7}
+.exprs{display:flex;gap:4px;padding:8px 10px 10px}
+.exprs span{flex:1;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;border-radius:6px;padding:3px 0;background:#212849;opacity:.6}
+.exprs span.ok{background:var(--gold);color:#1b140c;opacity:1}
+#msg{min-height:24px;color:var(--gold)}
+</style></head><body>
+<header><h1>Galeria de duelistas</h1>
+<p class="muted">Cada duelista começa com um avatar original. Importe uma folha de sprites ou imagens soltas e elas substituem o avatar. Tudo fica salvo só neste aparelho.</p>
+<p><a href="/" style="color:#f3bd4d">← Banco de cartas</a></p></header>
+
+<section class="band">
+<div class="box">
+<h2>1. Folha de sprites</h2>
+<p class="muted">Escolha a imagem. O jogo detecta o fundo e separa cada retrato sozinho. Depois é só dizer quem é cada um.</p>
+<div class="row" style="margin-top:8px">
+<label class="file">Escolher folha<input type="file" id="folha" accept="image/*"></label>
+<span class="muted">ou grade fixa:</span>
+<input type="number" id="cols" min="0" max="40" value="0" style="width:84px" aria-label="Colunas">
+<input type="number" id="rows" min="0" max="40" value="0" style="width:84px" aria-label="Linhas">
+<button id="recortar">Recortar de novo</button>
+</div>
+<p class="muted">Deixe colunas/linhas em 0 para detecção automática.</p>
+<div class="cells" id="cells"></div>
+<div class="row" style="margin-top:10px"><button class="pri" id="salvarCells" hidden>Salvar retratos escolhidos</button></div>
+</div>
+
+<div class="box">
+<h2>2. Imagens soltas</h2>
+<p class="muted">Nomeie os arquivos como <b>kaiba_normal.png</b>, <b>joey_bravo.jpg</b>… e selecione todos de uma vez.</p>
+<div class="row" style="margin-top:8px"><label class="file">Escolher imagens<input type="file" id="soltas" accept="image/*" multiple></label>
+<button id="backup">Exportar backup</button><label class="file" style="background:#212849;color:var(--ink);border:1px solid var(--line)">Restaurar backup<input type="file" id="restaurar" accept=".json"></label></div>
+</div>
+<p id="msg" role="status"></p>
+</section>
+
+<section class="band"><h2>Duelistas</h2><div class="grid" id="grid"></div></section>
+
+<script>
+{
+const DUELISTAS = [
+  ['yugi','Yugi Muto','#7b3fa0','#e8c24a'],['yami','Yami Yugi','#3b1f5c','#e8c24a'],['joey','Joey Wheeler','#2f5d8a','#e0a64b'],
+  ['tea','Téa Gardner','#c45b8a','#f2d2b6'],['tristan','Tristan Taylor','#3a3a3a','#8fb3d9'],['bakura','Bakura','#9aa4b0','#5b3b7a'],
+  ['kaiba','Seto Kaiba','#1f3f7a','#e9ecf2'],['mokuba','Mokuba Kaiba','#2b2b3a','#6fa3d6'],['pegasus','Maximillion Pegasus','#b33a3a','#e9e1d0'],
+  ['mai','Mai Valentine','#6b3d7a','#e8c86b'],['weevil','Weevil Underwood','#3f7a3a','#b8d66f'],['rex','Rex Raptor','#7a4a2a','#f3bd4d'],
+  ['mako','Mako Tsunami','#1f6a7a','#e9d6b0'],['keith','Bandit Keith','#3a2a2a','#c94a3a'],['bonz','Bonz','#4a4a3a','#b0b89a'],
+  ['panik','PaniK','#1a1a1a','#8a2a2a'],['paradox','Irmãos Paradox','#5a3a6a','#c9b06b'],['kemo','Kemo','#2a2a2a','#9a9a9a'],
+  ['croquet','Croquet','#3a3a2a','#d0c8a8'],['shadi','Shadi','#d9c9a0','#7a5a2a'],['vovo','Vovô Muto','#6a5a3a','#d9d0b8']
+];
+const EXPRS = ['normal','feliz','bravo','surpreso'];
+const msg = (t) => { document.getElementById('msg').textContent = t; };
+
+// IndexedDB
+let dbp;
+const db = () => dbp ||= new Promise((ok, no) => {
+  const r = indexedDB.open('ygo-goat', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('retratos');
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => {
+  const t = d.transaction('retratos', mode); const s = t.objectStore('retratos'); const out = fn(s);
+  t.oncomplete = () => ok(out && out.result); t.onerror = () => no(t.error); }); };
+const salvar = (k, blob) => tx('readwrite', (s) => s.put(blob, k));
+const todos = () => tx('readonly', (s) => s.getAllKeys());
+const pegar = (k) => tx('readonly', (s) => s.get(k));
+
+// Avatar original: emblema geométrico com as cores do duelista (não reproduz o personagem)
+function avatar(slug, a, b) {
+  let h = 0; for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const lados = 3 + (h % 4), rot = h % 360, ini = slug.slice(0, 2).toUpperCase();
+  const pts = Array.from({ length: lados }, (_, i) => { const t = (i / lados) * Math.PI * 2 + rot * Math.PI / 180;
+    return `${100 + 62 * Math.cos(t)},${92 + 62 * Math.sin(t)}`; }).join(' ');
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="g${slug}" cx="50%" cy="35%" r="70%">
+<stop offset="0" stop-color="${b}" stop-opacity=".55"/><stop offset="1" stop-color="${a}"/></radialGradient></defs>
+<rect width="200" height="200" fill="url(#g${slug})"/><polygon points="${pts}" fill="none" stroke="${b}" stroke-width="5" opacity=".8"/>
+<circle cx="100" cy="78" r="30" fill="#070917" opacity=".55"/><path d="M42 200c4-46 30-70 58-70s54 24 58 70z" fill="#070917" opacity=".55"/>
+<text x="100" y="188" text-anchor="middle" font-size="22" font-weight="700" fill="${b}" font-family="system-ui">${ini}</text></svg>`;
+}
+
+async function render() {
+  const keys = new Set(await todos().catch(() => []));
+  const grid = document.getElementById('grid');
+  grid.innerHTML = DUELISTAS.map(([s, n, a, b]) => `<article class="duel" data-s="${s}"><div class="main">${avatar(s, a, b)}</div>
+<div class="nm">${n}</div><div class="era">Reino dos Duelistas</div>
+<div class="exprs">${EXPRS.map((e) => `<span class="${keys.has(s + '_' + e) ? 'ok' : ''}">${e}</span>`).join('')}</div></article>`).join('');
+  for (const [s] of DUELISTAS) {
+    const k = keys.has(s + '_normal') ? s + '_normal' : EXPRS.map((e) => s + '_' + e).find((x) => keys.has(x));
+    if (!k) continue;
+    const blob = await pegar(k); if (!blob) continue;
+    const el = grid.querySelector(`[data-s="${s}"] .main`);
+    const img = new Image(); img.alt = s; img.src = URL.createObjectURL(blob); el.replaceChildren(img);
+  }
+}
+
+// Recorte da folha
+let folhaImg = null, recortes = [];
+const opcoes = '<option value="">— ignorar —</option>' + DUELISTAS.map(([s, n]) =>
+  EXPRS.map((e) => `<option value="${s}_${e}">${n} · ${e}</option>`).join('')).join('');
+
+function detectar(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data, W = c.width, H = c.height;
+  const bg = [d[0], d[1], d[2], d[3]];
+  const eBg = (i) => (d[i + 3] < 16 && bg[3] < 16) || (Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]) < 24 && Math.abs(d[i + 3] - bg[3]) < 24);
+  const faixas = (n, cheio) => { const out = []; let ini = -1;
+    for (let k = 0; k <= n; k++) { const v = k < n && !cheio(k);
+      if (v && ini < 0) ini = k; if (!v && ini >= 0) { if (k - ini > 8) out.push([ini, k]); ini = -1; } } return out; };
+  const linhas = faixas(H, (y) => { for (let x = 0; x < W; x += 1) if (!eBg((y * W + x) * 4)) return false; return true; });
+  const caixas = [];
+  for (const [y0, y1] of linhas) {
+    const cols = faixas(W, (x) => { for (let y = y0; y < y1; y++) if (!eBg((y * W + x) * 4)) return false; return true; });
+    for (const [x0, x1] of cols) caixas.push([x0, y0, x1 - x0, y1 - y0]);
+  }
+  return caixas;
+}
+function gradeFixa(img, cols, rows) {
+  const w = img.width / cols, h = img.height / rows, out = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push([Math.round(c * w), Math.round(r * h), Math.round(w), Math.round(h)]);
+  return out;
+}
+function recortar() {
+  if (!folhaImg) return;
+  const cols = +document.getElementById('cols').value, rows = +document.getElementById('rows').value;
+  const caixas = cols > 0 && rows > 0 ? gradeFixa(folhaImg, cols, rows) : detectar(folhaImg);
+  recortes = caixas.filter(([, , w, h]) => w >= 16 && h >= 16).slice(0, 300);
+  const box = document.getElementById('cells');
+  box.innerHTML = recortes.map((_, i) => `<div class="cell"><canvas id="cv${i}"></canvas><select data-i="${i}">${opcoes}</select></div>`).join('');
+  recortes.forEach(([x, y, w, h], i) => { const cv = document.getElementById('cv' + i); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(folhaImg, x, y, w, h, 0, 0, w, h); });
+  document.getElementById('salvarCells').hidden = !recortes.length;
+  msg(recortes.length ? `${recortes.length} retratos encontrados. Escolha quem é cada um.` : 'Não achei separação automática. Tente a grade fixa (colunas × linhas).');
+}
+
+document.getElementById('folha').addEventListener('change', (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const img = new Image(); img.onload = () => { folhaImg = img; recortar(); }; img.src = URL.createObjectURL(f);
+});
+document.getElementById('recortar').addEventListener('click', recortar);
+document.getElementById('salvarCells').addEventListener('click', async () => {
+  let n = 0;
+  for (const sel of document.querySelectorAll('#cells select')) {
+    if (!sel.value) continue;
+    const cv = document.getElementById('cv' + sel.dataset.i);
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+    await salvar(sel.value, blob); n++;
+  }
+  msg(`${n} retratos salvos.`); render();
+});
+
+document.getElementById('soltas').addEventListener('change', async (ev) => {
+  const validos = new Set(DUELISTAS.flatMap(([s]) => EXPRS.map((e) => s + '_' + e)));
+  let n = 0; const ignorados = [];
+  for (const f of ev.target.files) {
+    let k = f.name.toLowerCase().replace(/\.[a-z0-9]+$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+    if (!k.includes('_')) k += '_normal';
+    if (validos.has(k)) { await salvar(k, f); n++; } else ignorados.push(f.name);
+  }
+  msg(`${n} imagens salvas.` + (ignorados.length ? ` Nomes não reconhecidos: ${ignorados.slice(0, 5).join(', ')}` : ''));
+  render();
+});
+
+const blobUrl = (b) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+document.getElementById('backup').addEventListener('click', async () => {
+  const out = {}; for (const k of await todos()) out[k] = await blobUrl(await pegar(k));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' }));
+  a.download = 'retratos-ygo-goat.json'; a.click(); msg(`Backup com ${Object.keys(out).length} retratos.`);
+});
+document.getElementById('restaurar').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const dados = JSON.parse(await f.text()); let n = 0;
+  for (const [k, url] of Object.entries(dados)) { if (typeof url !== 'string' || !url.startsWith('data:image/')) continue;
+    await salvar(k, await (await fetch(url)).blob()); n++; }
+  msg(`${n} retratos restaurados.`); render();
+});
+
+render().catch(() => msg('Este navegador bloqueou o armazenamento local.'));
+}
+</script></body></html>
