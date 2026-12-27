@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Reino dos Duelistas · GOAT</title>
+<title>Lendas das Eras</title>
 <link rel="stylesheet" href="/css/ui.css">
+<link rel="stylesheet" href="/css/deck.css">
 <style>
 :root{--card2:var(--p2)}
 
@@ -43,20 +44,7 @@ h1{font-size:28px;line-height:1.1;margin:0 0 4px}h2{font-size:20px;margin:18px 0
 .tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);margin-left:4px}
 .tag.ok{border-color:var(--green);color:var(--green)}
 .seg{display:flex;gap:6px;margin:10px 0}.seg .btn{flex:1}.seg .btn.on{border-color:var(--gold);color:var(--gold);font-weight:700}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.filters input,.filters select{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 10px;font-size:16px;flex:1}
 .list{display:grid;gap:6px}
-details.fx{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:6px 0 10px}
-details.fx summary{cursor:pointer;padding:10px 12px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px}
-details.fx summary::-webkit-details-marker{display:none}
-.fxg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px}
-.fxg label{display:flex;flex-direction:column;gap:3px;font-size:12px;opacity:.9}
-.fxg select,.fxg input{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#0a0d1d;padding:6px 8px;font-size:16px}
-.fxg .wide{grid-column:1/-1}
-.chk{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important}
-.chk input{width:22px;height:22px;min-height:0}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 8px}
-.chip{font-size:12px;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 10px;background:none;cursor:pointer}
 .row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
 .row .nm{font-size:14px;line-height:1.25}.row .nm small{display:block;opacity:.65;font-size:12px}
 .qty{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
@@ -64,10 +52,9 @@ details.fx summary::-webkit-details-marker{display:none}
 .status{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 .status.bad{border-color:var(--red)}.status.good{border-color:var(--green)}
 .bar{height:8px;border-radius:99px;background:var(--p2);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
-.detail{display:grid;grid-template-columns:minmax(0,40%) 1fr;gap:12px}
+.fich{display:grid;grid-template-columns:minmax(0,38%) 1fr;gap:14px;align-items:start}.fich img{width:100%;aspect-ratio:59/86;border-radius:8px;background:var(--p2);display:block}.fich p{margin:4px 0;font-size:14px}
 .txt{font-size:14px;white-space:pre-wrap;opacity:.92}
 .opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-.decks{display:flex;gap:6px;overflow-x:auto;margin:6px 0 2px;padding-bottom:4px}.decks .btn{flex:none;white-space:nowrap}.decks .btn.on{border-color:var(--gold);color:var(--gold);font-weight:700}
 .campo{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#0a0d1d;padding:6px 10px;font-size:16px;width:100%}
 </style></head><body>
 <main id="main"><p class="muted">Carregando…</p></main>
@@ -78,11 +65,13 @@ details.fx summary::-webkit-details-marker{display:none}
 import { carregar, salvar, apagar, novoJogo, validar, liberado, contar, prepararDecks, usarDeck, novoDeck, apagarDeck, MAX_DECKS } from '/js/save.js';
 import { migrar, nivel, oponentePorId } from '/js/progresso.js';
 import { estiloRetrato } from '/js/retratos.js';
-import { DIFS, difLiberada, comDif, preco } from '/js/economia.js';
+import { DIFS, difLiberada, comDif, preco, faixaRar, NOME_RAR } from '/js/economia.js';
 import { lerCodigo, gerarCodigo, converter } from '/js/importar.js';
 import { setsDaLoja } from '/js/historia-dados.js';
 import { icone } from '/js/icones.js';
-import { tocar } from '/js/som.js';
+import { tocar, efeito } from '/js/som.js';
+import { F0, barra, painelFiltros, filtrar, grade, ordemPadrao, nomeDe } from '/js/filtros.js';
+import { criarDeckbuilder, infoCarta } from '/js/deckbuilder.js';
 import * as C from '/js/conta.js';
 tocar('mapa');
 { const r = await C.puxar().catch(() => false); if (r?.conflito) location.replace('/historia.html'); }
@@ -94,10 +83,8 @@ const porId = new Map(pool.map((c) => [c.id, c]));
 const nome = (id) => { const c = porId.get(id); return c ? c.nome_pt || c.nome : '?'; };
 const img = (id) => `/api/carta?id=${Number(porId.get(id)?.senha ?? id)}`;
 const cardHTML = (id, extra = '') => `<div class="card" style="background-image:url('${img(id)}')">${extra}</div>`;
-const isExtra = (id) => porId.get(id)?.subtipos.includes('Fusão');
-const FILTRO0 = { q: '', texto: false, tipo: '', attr: '', raca: '', nmin: '', nmax: '', atk: '', def: '', classe: '', sub: '', livres: false, ordem: 'tipo' };
-let save = migrar(carregar(), camp), tab = new URLSearchParams(location.search).get('tab') || 'duelistas', deckView = 'deck', filtro = { ...FILTRO0 };
-const ATRIBUTOS = ['LUZ', 'TREVAS', 'TERRA', 'ÁGUA', 'FOGO', 'VENTO', 'DIVINO'];
+let save = migrar(carregar(), camp), tab = new URLSearchParams(location.search).get('tab') || 'duelistas';
+const fCol = F0();
 const RACAS = [...new Set(pool.filter((c) => c.raca).map((c) => c.raca))].sort();
 
 // ---------- retratos importados na galeria ----------
@@ -115,7 +102,7 @@ function telaInicio() {
   $('nav').hidden = true;
   let escolha = null;
   const draw = () => {
-    $('main').innerHTML = `<h1>Reino dos Duelistas</h1><p class="muted">Escolha seu deck inicial. Ele define as primeiras cartas da sua coleção — depois você melhora vencendo duelistas.</p>
+    $('main').innerHTML = `<h1>Escolha seu deck</h1><p class="muted">Ele define as primeiras cartas da sua coleção. Você melhora o deck vencendo duelistas.</p>
     <div class="starters">${Object.entries(camp.starters).map(([k, s]) => `<button class="st ${escolha === k ? 'sel' : ''}" data-st="${k}">
       <div>${cardHTML(s.destaque)}</div><div><h3 style="color:${s.cor === '#1f3f7a' ? '#7fa8e6' : s.cor === '#3f7a3a' ? '#8fd18a' : '#c79be0'}">${esc(s.nome)}</h3><p class="muted" style="margin:4px 0">${esc(s.tema)}</p>
       <p class="muted" style="margin:0">40 cartas + 10 extras na coleção</p></div></button>`).join('')}</div>
@@ -130,7 +117,7 @@ function telaInicio() {
 // ---------- abas ----------
 function render() {
   if (!save) return telaInicio();
-  $('nav').hidden = false;
+  $('nav').hidden = false; document.body.classList.remove('emDeck');
   document.querySelectorAll('#nav [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   ({ duelistas: telaDuelistas, deck: telaDeck, colecao: telaColecao, mais: telaMais })[tab]();
   window.scrollTo(0, 0);
@@ -191,105 +178,13 @@ function telaDuelistas() {
   retrato(o.id).then((blob) => { if (blob && st.aberto) { const el = $('fdBig'); if (el) el.style.background = `#000 url(${URL.createObjectURL(blob)}) center/cover`; } });
 }
 
-// ---------- deck builder ----------
-function filtrar(ids, noDeck) {
-  const f = filtro, q = f.q.trim().toLowerCase();
-  const out = ids.filter((id) => {
-    const c = porId.get(id); if (!c) return false;
-    if (q) { const alvo = (c.nome + ' ' + (c.nome_pt || '') + (f.texto ? ' ' + (c.texto_pt || '') + ' ' + c.texto : '')).toLowerCase(); if (!alvo.includes(q)) return false; }
-    if (f.tipo === 'Extra' ? !isExtra(id) : f.tipo && c.tipo !== f.tipo) return false;
-    if (f.attr && c.atributo !== f.attr) return false;
-    if (f.raca && c.raca !== f.raca) return false;
-    if (f.nmin && !(c.nivel >= +f.nmin)) return false;
-    if (f.nmax && !(c.nivel <= +f.nmax)) return false;
-    if (f.atk && !(c.atk >= +f.atk)) return false;
-    if (f.def && !(c.def >= +f.def)) return false;
-    if (f.classe && !c.subtipos.includes(f.classe)) return false;
-    if (f.sub === 'Normal' ? c.tipo === 'Monstro' || c.subtipos.length : f.sub && !c.subtipos.includes(f.sub)) return false;
-    if (f.livres && noDeck && (noDeck.get(id) || 0) >= Math.min(c.limite, save.colecao[id] || 0)) return false;
-    return true;
-  });
-  const by = { atk: (x) => -(x.atk ?? -1), def: (x) => -(x.def ?? -1), nivel: (x) => -(x.nivel ?? -1), qtd: (x) => -(save.colecao[x.id] || 0) }[f.ordem];
-  return by ? out.sort((a, b) => by(porId.get(a)) - by(porId.get(b)) || nome(a).localeCompare(nome(b))) : f.ordem === 'nome' ? out.sort((a, b) => nome(a).localeCompare(nome(b))) : out;
-}
-const ativos = () => Object.entries(filtro).filter(([k, v]) => v && v !== FILTRO0[k] && k !== 'q');
-const ROTULOS = { texto: 'busca no texto', tipo: '', attr: '', raca: '', nmin: 'nível ≥ ', nmax: 'nível ≤ ', atk: 'ATK ≥ ', def: 'DEF ≥ ', classe: '', sub: '', livres: 'só disponíveis', ordem: 'ordem: ' };
-function filtrosHTML(comLivres) {
-  const opt = (lista, v, todos = 'Todos') => `<option value="">${todos}</option>` + lista.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
-  const niveis = Array.from({ length: 12 }, (_, i) => String(i + 1));
-  const n = ativos().length;
-  return `<div class="filters"><input id="q" placeholder="Buscar carta" value="${esc(filtro.q)}" aria-label="Buscar carta"></div>
-  <details class="fx" ${filtro._aberto ? 'open' : ''} id="fx"><summary>Filtros e ordem ${n ? `(${n})` : ''}<span class="muted">▾</span></summary><div class="fxg">
-    <label>Tipo de carta<select data-f="tipo">${opt(['Monstro', 'Magia', 'Armadilha', 'Extra'], filtro.tipo)}</select></label>
-    <label>Ordenar por<select data-f="ordem">${[['tipo', 'Tipo e nível'], ['atk', 'ATK'], ['def', 'DEF'], ['nivel', 'Nível'], ['nome', 'Nome'], ['qtd', 'Quantidade']].map(([v, t]) => `<option value="${v}" ${filtro.ordem === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <label>Atributo<select data-f="attr">${opt(ATRIBUTOS, filtro.attr)}</select></label>
-    <label>Tipo do monstro<select data-f="raca">${opt(RACAS, filtro.raca)}</select></label>
-    <label>Nível mínimo<select data-f="nmin">${opt(niveis, filtro.nmin, 'Qualquer')}</select></label>
-    <label>Nível máximo<select data-f="nmax">${opt(niveis, filtro.nmax, 'Qualquer')}</select></label>
-    <label>ATK mínimo<input data-f="atk" type="number" inputmode="numeric" step="100" min="0" value="${esc(filtro.atk)}"></label>
-    <label>DEF mínima<input data-f="def" type="number" inputmode="numeric" step="100" min="0" value="${esc(filtro.def)}"></label>
-    <label>Monstro<select data-f="classe">${opt(['Normal', 'Efeito', 'Fusão', 'Ritual', 'Flip', 'Toon', 'União', 'Espírito'], filtro.classe)}</select></label>
-    <label>Magia / Armadilha<select data-f="sub">${opt(['Normal', 'Rápida', 'Contínua', 'Equipamento', 'Campo', 'Ritual', 'Marcador'], filtro.sub)}</select></label>
-    <label class="chk wide"><input type="checkbox" data-f="texto" ${filtro.texto ? 'checked' : ''}> Buscar também no texto do efeito</label>
-    ${comLivres ? `<label class="chk wide"><input type="checkbox" data-f="livres" ${filtro.livres ? 'checked' : ''}> Só cartas que ainda posso pôr no deck</label>` : ''}
-    <button class="btn wide" id="limpar">Limpar filtros</button>
-  </div></details>
-  ${n ? `<div class="chips">${ativos().map(([k, v]) => `<button class="chip" data-limpa="${k}" aria-label="Remover filtro">${esc((ROTULOS[k] || '') + (v === true ? '' : k === 'ordem' ? { atk: 'ATK', def: 'DEF', nivel: 'nível', nome: 'nome', qtd: 'quantidade' }[v] : v))} ✕</button>`).join('')}</div>` : ''}`;
-}
-function bindFiltros(redraw) {
-  const fx = $('fx'); fx.addEventListener('toggle', () => { filtro._aberto = fx.open; });
-  document.querySelectorAll('[data-f]').forEach((el) => {
-    el.addEventListener(el.tagName === 'INPUT' && el.type !== 'checkbox' ? 'change' : 'change', () => { filtro[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; redraw(); });
-  });
-  document.querySelectorAll('[data-limpa]').forEach((b) => (b.onclick = () => { filtro[b.dataset.limpa] = FILTRO0[b.dataset.limpa]; redraw(); }));
-  $('limpar').onclick = () => { filtro = { ...FILTRO0, q: filtro.q, _aberto: true }; redraw(); };
-}
-const ordemPadrao = (a, b) => { const A = porId.get(a), B = porId.get(b); const t = { Monstro: 0, Magia: 1, Armadilha: 2 }; return (t[A.tipo] - t[B.tipo]) || ((B.nivel || 0) - (A.nivel || 0)) || (B.atk || 0) - (A.atk || 0) || nome(a).localeCompare(nome(b)); };
-const ordem = ordemPadrao;
+// ---------- deck ----------
+const ordem = (a, b) => ordemPadrao(porId.get(a), porId.get(b));
+let construtor;
 function telaDeck() {
-  const erros = validar(save.deck, save.colecao, porId);
-  const noDeck = contar([...save.deck.main, ...save.deck.extra]);
-  const tipos = { Monstro: 0, Magia: 0, Armadilha: 0 }; save.deck.main.forEach((id) => tipos[porId.get(id).tipo]++);
-  const linhas = (ids, modo) => ids.map((id) => {
-    const c = porId.get(id), tem = save.colecao[id] || 0, usa = noDeck.get(id) || 0;
-    const max = Math.min(c.limite, tem);
-    const sub = c.tipo === 'Monstro' ? `Nív. ${c.nivel} · ${c.atk}/${c.def}` : c.tipo + (c.subtipos.length ? ' ' + c.subtipos.join(' ') : '');
-    return `<div class="row"><button class="btn" style="padding:0;border:0;background:none" data-card="${id}" aria-label="Ver ${esc(nome(id))}">${cardHTML(id)}</button>
-      <div class="nm">${esc(nome(id))}<small>${esc(sub)} · tem ${tem}${c.limite < 3 ? ` · limite ${c.limite}` : ''}</small></div>
-      <div class="qty"><button class="btn" data-menos="${id}" ${usa ? '' : 'disabled'} aria-label="Tirar">−</button><b>${usa}</b><button class="btn" data-mais="${id}" ${usa < max ? '' : 'disabled'} aria-label="Pôr">+</button></div></div>`;
-  }).join('');
-  const lista = deckView === 'deck' ? [...noDeck.keys()].sort(ordem) : Object.keys(save.colecao).map(Number).sort(ordem);
-  $('main').innerHTML = `<h1>Deck</h1>
-    <div class="decks">${save.decks.map((d, i) => `<button class="btn sm ${i === save.deckAtivo ? 'on' : ''}" data-deck="${i}">${validar(d, save.colecao, porId).length ? '⚠' : '✓'} ${esc(d.nome)}</button>`).join('')}${save.decks.length < MAX_DECKS ? '<button class="btn sm" id="novoDeck">+ Novo deck</button>' : ''}<button class="btn sm" id="impDeck">Importar código</button><button class="btn sm" id="opDeck">Renomear / apagar</button></div>
-    <p class="muted" style="margin:0 0 4px">Monte até ${MAX_DECKS} decks e troque com um toque. O deck marcado é o que vai para os duelos.</p>
-    <div class="status ${erros.length ? 'bad' : 'good'}"><b>Principal ${save.deck.main.length}</b>/40–60 · Extra ${save.deck.extra.length}/15 · ${tipos.Monstro} monstros, ${tipos.Magia} magias, ${tipos.Armadilha} armadilhas<br>${erros.length ? esc(erros.join(' ')) : 'Deck pronto para duelar.'}${faltantes(save.deck).qt ? `<br><button class="btn sm" id="faltas" style="margin-top:8px">Conseguir as ${faltantes(save.deck).qt} que faltam</button>` : ''}</div>
-    <div class="seg"><button class="btn ${deckView === 'deck' ? 'on' : ''}" data-view="deck">No deck</button><button class="btn ${deckView === 'col' ? 'on' : ''}" data-view="col">Adicionar da coleção</button></div>
-    ${filtrosHTML(deckView === 'col')}
-    <p class="muted" id="contagem"></p>
-    <div class="list" id="lista"></div>`;
-  const redraw = () => { const y = window.scrollY; telaDeck(); window.scrollTo(0, y); };
-  document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { deckView = b.dataset.view; telaDeck(); }));
-  document.querySelectorAll('[data-deck]').forEach((b) => (b.onclick = () => { usarDeck(save, +b.dataset.deck); salvar(save); telaDeck(); }));
-  $('novoDeck')?.addEventListener('click', () => abrir(`<h3>Novo deck</h3><input class="campo" id="nomeDeck" maxlength="24" value="Deck ${save.decks.length + 1}" aria-label="Nome do deck">
-    <div class="opts"><button class="btn pri" id="ndCopia">Copiar “${esc(save.deck.nome)}” e editar</button><button class="btn" id="ndVazio">Começar vazio</button><button class="btn" id="ndX">Cancelar</button></div>`, () => {
-    const criar = (copiar) => { novoDeck(save, $('nomeDeck').value.trim() || `Deck ${save.decks.length + 1}`, copiar); salvar(save); fechar(); if (!copiar) deckView = 'col'; telaDeck(); };
-    $('ndCopia').onclick = () => criar(true); $('ndVazio').onclick = () => criar(false); $('ndX').onclick = fechar;
-  }));
-  $('impDeck').onclick = () => painelImportar();
-  $('faltas')?.addEventListener('click', completar);
-  $('opDeck').onclick = () => abrir(`<h3>${esc(save.deck.nome)}</h3><input class="campo" id="nomeDeck" maxlength="24" value="${esc(save.deck.nome)}" aria-label="Nome do deck">
-    <div class="opts"><button class="btn pri" id="odNome">Salvar nome</button><button class="btn" id="odCod">Copiar código do deck (ydke)</button>${save.decks.length > 1 ? '<button class="btn" id="odApaga" style="border-color:var(--red);color:#ff9aa8">Apagar este deck</button>' : ''}<button class="btn" id="odX">Cancelar</button></div>`, () => {
-    $('odNome').onclick = () => { save.deck.nome = $('nomeDeck').value.trim() || save.deck.nome; salvar(save); fechar(); telaDeck(); };
-    $('odApaga')?.addEventListener('click', () => abrir(`<h3>Apagar “${esc(save.deck.nome)}”?</h3><p class="txt">As cartas continuam na sua coleção; só a lista do deck é apagada.</p><div class="opts"><button class="btn" id="odSim" style="border-color:var(--red);color:#ff9aa8">Apagar deck</button><button class="btn pri" id="odNao">Cancelar</button></div>`, () => {
-      $('odSim').onclick = () => { apagarDeck(save, save.deckAtivo); salvar(save); fechar(); telaDeck(); }; $('odNao').onclick = fechar;
-    }));
-    $('odX').onclick = fechar;
-    $('odCod').onclick = async () => { const c = gerarCodigo(save.deck, porId); try { await navigator.clipboard.writeText(c); alertar('Código copiado. Cole no YGOPRODeck, no EDOPro ou mande para um amigo.'); } catch { abrir(`<h3>Código do deck</h3><textarea class="campo" rows="5" readonly>${esc(c)}</textarea><div class="opts"><button class="btn pri" id="cdX">Fechar</button></div>`, () => ($('cdX').onclick = fechar)); } };
-  });
-  const desenhaLista = () => { const ids = filtrar(lista, noDeck); $('contagem').textContent = `${ids.length} carta(s)`; $('lista').innerHTML = linhas(ids.slice(0, 250), deckView) || '<p class="muted">Nenhuma carta com esses filtros.</p>'; bindQty(redraw); };
-  $('q').oninput = (e) => { filtro.q = e.target.value; desenhaLista(); };
-  bindFiltros(redraw);
-  desenhaLista();
+  document.body.classList.add('emDeck');
+  construtor ||= criarDeckbuilder({ pool, porId, racas: RACAS, getSave: () => save, salvar: () => salvar(save), abrir, fechar, toast, img, ficha, faltantes, completar, importar: painelImportar, efeito });
+  construtor.tela();
 }
 // ---------- importar deck por código ----------
 /** Cartas do deck que o jogador ainda não tem, com o preço no mercado. */
@@ -314,7 +209,7 @@ function revisar(d, texto) {
     <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(62px,1fr))">${cs.map(([id, q]) => { const t = Math.min(q, save.colecao[id] || 0); return `<button data-card="${id}" style="${t < q ? 'opacity:.5' : ''}">${cardHTML(id, `<span class="cnt" style="${t < q ? 'color:#ff9aa8' : ''}">${t}/${q}</span>`)}<small>${esc(nome(id))}</small></button>`; }).join('')}</div>
     <div class="opts">${cheio ? `<p class="muted" style="margin:0">Você já tem ${MAX_DECKS} decks. Apague um para importar.</p>` : `<button class="btn pri" id="imSalva">${f.qt ? 'Salvar deck e conseguir as cartas depois' : 'Salvar e usar este deck'}</button>`}<button class="btn" id="imVolta">Voltar</button></div>`, () => {
     $('imVolta').onclick = () => painelImportar(texto);
-    $('imSalva')?.addEventListener('click', () => { novoDeck(save, $('imNome').value.trim() || 'Deck importado', false); save.deck.main.push(...d.main); save.deck.extra.push(...d.extra); salvar(save); fechar(); deckView = 'deck'; telaDeck(); if (f.qt) completar(); });
+    $('imSalva')?.addEventListener('click', () => { novoDeck(save, $('imNome').value.trim() || 'Deck importado', false); save.deck.main.push(...d.main); save.deck.extra.push(...d.extra); salvar(save); fechar(); telaDeck(); if (f.qt) completar(); });
   });
 }
 /** O que falta no deck: compra no mercado ou manda para a lista de desejos. */
@@ -330,39 +225,26 @@ function completar() {
     panel.querySelectorAll('[data-de]').forEach((b) => (b.onclick = () => { const id = +b.dataset.de, i = des.indexOf(id); if (i >= 0) des.splice(i, 1); else if (des.length >= 3) return; else des.push(id); salvar(save); completar(); }));
   });
 }
-function bindQty(redraw) {
-  document.querySelectorAll('[data-mais]').forEach((b) => (b.onclick = () => { const id = +b.dataset.mais; (isExtra(id) ? save.deck.extra : save.deck.main).push(id); salvar(save); redraw(); }));
-  document.querySelectorAll('[data-menos]').forEach((b) => (b.onclick = () => { const id = +b.dataset.menos; const arr = isExtra(id) ? save.deck.extra : save.deck.main; const i = arr.lastIndexOf(id); if (i >= 0) arr.splice(i, 1); salvar(save); redraw(); }));
-}
 
 // ---------- coleção ----------
 function telaColecao() {
-  const ids = Object.keys(save.colecao).map(Number).sort(ordem);
-  const total = Object.values(save.colecao).reduce((a, b) => a + b, 0);
-  const era1 = pool.filter((c) => c.era === '1-classico').length;
-  const unicos = ids.filter((id) => porId.get(id)?.era === '1-classico').length;
-  $('main').innerHTML = `<h1>Coleção</h1><p class="muted">${total} cartas · ${ids.length} diferentes · Era 1: ${unicos} de ${era1}</p>
-    <div class="bar" style="margin:6px 0 10px"><i style="width:${(100 * unicos) / era1}%"></i></div>
-    ${filtrosHTML(false)}
-    <div class="grid" id="g"></div>`;
-  const draw = () => { $('g').innerHTML = filtrar(ids).map((id) => `<button data-card="${id}">${cardHTML(id, `<span class="cnt">×${save.colecao[id]}</span>`)}<small>${esc(nome(id))}</small></button>`).join('') || '<p class="muted">Nada encontrado.</p>'; };
-  $('q').oninput = (e) => { filtro.q = e.target.value; draw(); };
-  bindFiltros(() => { const y = window.scrollY; telaColecao(); window.scrollTo(0, y); });
+  const minhas = Object.keys(save.colecao).map(Number).filter((id) => porId.has(id)), total = minhas.reduce((a, id) => a + save.colecao[id], 0);
+  const era1 = pool.filter((c) => c.era === '1-classico'), unicos = era1.filter((c) => save.colecao[c.id]).length;
+  $('main').innerHTML = `<h1>Coleção</h1><p class="muted" style="margin:0">${total} cartas · ${minhas.length} diferentes</p>
+    <div class="cx" style="margin:10px 0 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px"><b>Era clássica</b><span>${unicos} de ${era1.length} (${Math.floor((100 * unicos) / era1.length)}%)</span></div><div class="barra"><i style="width:${(100 * unicos) / era1.length}%"></i></div></div>
+    <div class="colB" id="colB"></div><p class="muted" id="colN" style="margin:0 0 8px"></p><div class="gc gcol" id="g"></div>`;
+  const lista = () => filtrar(fCol, fCol.todas ? pool.map((c) => c.id) : minhas, { porId, colecao: save.colecao });
+  const draw = () => { const l = lista(); $('colN').textContent = l.length === 1 ? '1 carta' : `${l.length} cartas`; grade($('g'), l, (id) => { const t = save.colecao[id] || 0, c = porId.get(id); return `<button class="cc ${t ? '' : 'nao'}" data-card="${id}" aria-label="${esc(nomeDe(c))}"><span>${esc(nomeDe(c))}</span><img alt="" loading="lazy" decoding="async" src="${img(id)}">${t ? `<b class="q">×${t}</b>` : '<b class="q falta">não tenho</b>'}</button>`; }); if (!l.length) $('g').innerHTML = '<div class="vazio"><p>Nenhuma carta com esses filtros.</p></div>'; };
+  barra($('colB'), fCol, { rapidos: [['cat', 'Monstro', 'Monstros'], ['cat', 'Magia', 'Magias'], ['cat', 'Armadilha', 'Armadilhas'], ['cat', 'Extra', 'Fusões'], ['todas', '', 'Ver as que faltam']], mudou: draw, abrirFiltros: (mudou) => painelFiltros(fCol, { racas: RACAS, contar: () => lista().length, comDeck: false, mudou, abrir, fechar }) });
   draw();
 }
 
 // ---------- mais ----------
 function telaMais() {
   $('main').innerHTML = `<h1>Mais</h1>
-    <div class="opts">
-      <a class="btn pri" href="/historia.html" style="text-decoration:none;display:flex;align-items:center">Modo história</a>
-      <a class="btn" href="/personagens.html" style="text-decoration:none;display:flex;align-items:center">Galeria de duelistas (retratos)</a>
-      <a class="btn" href="/duelo.html" style="text-decoration:none;display:flex;align-items:center">Duelo rápido com decks prontos</a>
-      <a class="btn" href="/index.html" style="text-decoration:none;display:flex;align-items:center">Banco de cartas</a>
-      <button class="btn" id="exp">Exportar progresso</button>
-      <label class="btn" style="display:flex;align-items:center;cursor:pointer">Importar progresso<input type="file" id="imp" accept=".json" hidden></label>
-      <button class="btn" id="reset" style="border-color:var(--red);color:#ff9aa8">Recomeçar do zero</button>
-    </div><p class="muted" style="margin-top:12px">${C.logado() ? 'O progresso é salvo neste aparelho e na sua conta.' : 'O progresso fica salvo só neste aparelho. Crie uma conta no título do modo história para salvar na nuvem.'}</p>`;
+    <div class="opts"><a class="btn pri" href="/historia.html">Voltar ao modo história</a></div>
+    <h2>Extras</h2><div class="opts" style="margin:0"><a class="btn" href="/duelo.html">Duelo rápido com decks prontos</a><a class="btn" href="/personagens.html">Galeria de duelistas</a><a class="btn" href="/index.html">Banco de cartas</a></div>
+    <h2>Progresso</h2><div class="opts" style="margin:0"><button class="btn" id="exp">Exportar para arquivo</button><label class="btn" style="display:flex;align-items:center;justify-content:center">Importar de arquivo<input type="file" id="imp" accept=".json" hidden></label><button class="btn per" id="reset">Recomeçar do zero</button></div><p class="muted" style="margin-top:12px">${C.logado() ? 'O progresso é salvo neste aparelho e na sua conta.' : 'O progresso fica salvo só neste aparelho. Crie uma conta no título do modo história para salvar na nuvem.'}</p>`;
   $('exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' })); a.download = 'progresso-ygo-goat.json'; a.click(); };
   $('imp').onchange = async (e) => { try { const s = JSON.parse(await e.target.files[0].text()); if (s.v !== 1 || !s.colecao || !s.deck) throw 0; save = prepararDecks(s); salvar(s); tab = 'duelistas'; render(); } catch { alertar('Arquivo inválido.'); } };
   $('reset').onclick = () => abrir(`<h3>Recomeçar do zero?</h3><p class="txt">Sua coleção, deck e vitórias serão apagados deste aparelho. Isso não pode ser desfeito.</p><div class="opts"><button class="btn" id="sim" style="border-color:var(--red);color:#ff9aa8">Apagar e recomeçar</button><button class="btn pri" id="nao">Cancelar</button></div>`, () => {
@@ -377,13 +259,14 @@ function abrir(html, bind) { panel.innerHTML = html; sheet.classList.add('on'); 
 function fechar() { sheet.classList.remove('on'); }
 function alertar(t) { abrir(`<p class="txt">${esc(t)}</p><div class="opts"><button class="btn pri" id="okk">Ok</button></div>`, () => ($('okk').onclick = fechar)); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) fechar(); });
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-card]'); if (!b) return;
-  const c = porId.get(+b.dataset.card); if (!c) return;
-  const meta = c.tipo === 'Monstro' ? `${c.atributo || ''} · Nível ${c.nivel} · ${c.raca || ''} · ATK ${c.atk} / DEF ${c.def}` : `${c.tipo} ${c.subtipos.join(' ')}`;
-  abrir(`<div class="detail"><div>${cardHTML(c.id)}</div><div><h3 style="margin:0">${esc(c.nome_pt || c.nome)}</h3>${c.nome_pt ? `<div class="muted">${esc(c.nome)}</div>` : ''}<div class="muted">${esc(meta)}</div>
-    <div class="muted">Na coleção: ${save?.colecao[c.id] || 0} · Limite: ${c.limite}</div><div class="txt" style="margin-top:6px">${esc(c.texto_pt || c.texto)}</div></div></div><div class="opts"><button class="btn" id="fecharCarta">Fechar</button></div>`, () => ($('fecharCarta').onclick = fechar));
-});
+let tt; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1900); }
+/** Ficha da carta. extra: botões a mais; voltar: o que abrir ao fechar. */
+function ficha(id, extra = '', bind, voltar) {
+  const c = porId.get(id); if (!c) return; const usam = save ? save.decks.filter((d) => d.main.includes(id) || d.extra.includes(id)).map((d) => d.nome) : [];
+  abrir(`<div class="fich"><img alt="" src="${img(id)}"><div><h3>${esc(nomeDe(c))}</h3>${c.nome_pt && c.nome_pt !== c.nome ? `<p class="muted">${esc(c.nome)}</p>` : ''}<p>${esc(infoCarta(c))}</p><p class="muted">Você tem ${save?.colecao[id] || 0} · ${['Proibida na banlist', 'Limite de 1 no deck', 'Limite de 2 no deck', 'Até 3 no deck'][c.limite]}</p></div></div>
+    <div class="cx txt">${esc(c.texto_pt || c.texto)}</div><p class="muted" style="margin:0">${esc(NOME_RAR[faixaRar(c)])} · ${esc(c.set)}${usam.length ? `<br>Nos decks: ${esc(usam.join(', '))}` : ''}</p>${extra}<div class="opts"><button class="btn" id="fecharCarta">${voltar ? 'Voltar' : 'Fechar'}</button></div>`, () => { $('fecharCarta').onclick = voltar || fechar; bind?.(); });
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-card]'); if (b) ficha(+b.dataset.card); });
 
 render();
 }

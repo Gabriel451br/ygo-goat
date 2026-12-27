@@ -34,11 +34,12 @@ a.btn{display:flex;align-items:center;justify-content:center}
 .selo{display:inline-block;font:700 11px var(--ti);border-radius:7px;padding:2px 7px;background:var(--p3);color:var(--ink);margin-left:6px;vertical-align:2px}
 .selo.o{background:var(--gold);color:#2a1804}.selo.j{background:var(--jade);color:#06251f}.selo.r{background:var(--red);color:#2b0410}
 .carta,.card{aspect-ratio:59/86;border-radius:6px;background:var(--p2) center/cover;position:relative}
+[hidden]{display:none!important}
 .dock{position:fixed;left:0;right:0;bottom:0;display:flex;background:linear-gradient(180deg,rgba(23,28,54,.97),rgba(10,12,24,.99));border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:12}
-.dock>*{flex:1;background:none;border:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 11px var(--ti);color:var(--mut);cursor:pointer;text-decoration:none;border-radius:12px;position:relative}
+.dock>*{flex:1;background:none;border:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:700 11px var(--ti);color:var(--mut);cursor:pointer;text-decoration:none;border-radius:12px;position:relative;white-space:nowrap;letter-spacing:-.01em}
 .dock svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
 .dock>.on{color:var(--gold);background:rgba(243,189,77,.1)}
 .dock .bol{position:absolute;top:3px;left:calc(50% + 8px);min-width:10px;height:10px;border-radius:9px;background:var(--red);border:2px solid #10142a}
-#toast{position:fixed;left:50%;top:17%;transform:translate(-50%,-50%) scale(.94);background:rgba(16,20,42,.96);border:1px solid var(--gold);padding:11px 18px;border-radius:14px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;z-index:60;max-width:88vw;text-align:center;box-shadow:0 8px 30px #000}
+#toast{position:fixed;left:50%;top:17%;transform:translate(-50%,-50%) scale(.94);background:rgba(16,20,42,.96);border:1px solid var(--gold);padding:11px 18px;border-radius:14px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;z-index:60;width:max-content;max-width:88vw;text-align:center;box-shadow:0 8px 30px #000}
 #toast.on{opacity:1;transform:translate(-50%,-50%)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01s!important;animation-iteration-count:1!important}}

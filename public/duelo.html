@@ -134,7 +134,7 @@ import { migrar, oponentePorId, ganharXP, ganharMaestria, xpDuelo, moedasDuelo, 
 import { comDif, DIFS, premioCartas, contarDia } from '/js/economia.js';
 import { tocar, efeito, som, ajustarSom } from '/js/som.js';
 import * as FX from '/js/fx.js';
-import { spriteURL } from '/js/gente.js';
+import { bustoURL } from '/js/gente.js';
 import { estiloRetrato } from '/js/retratos.js';
 {
 const $ = (id) => document.getElementById(id);
@@ -184,14 +184,14 @@ async function retratoOp() {
     const bg = estiloRetrato(at, k, 42); if (bg) $('r1').innerHTML = `<i style="${bg}"></i>`; else $('r1').textContent = oponente.nome[0];
     oponente.bg = (px) => estiloRetrato(at, k, px);
   } catch {}
-  const v = save?.historia?.visual; if (v) spriteURL(v, 4).then((u) => { $('r0').innerHTML = `<img alt="" class="px" src="${u}" style="height:62px;align-self:start">`; }).catch(() => {});
+  const v = save?.historia?.visual; if (v) $('r0').innerHTML = `<img alt="" class="px" src="${bustoURL(v, 120)}" style="width:42px;height:42px">`;
 }
 // tela de confronto antes da moeda
 async function versus() {
-  const px = Math.min(innerWidth * 0.34, 170), v = save?.historia?.visual, u = v ? await spriteURL(v, 8).catch(() => '') : '';
+  const px = Math.min(innerWidth * 0.34, 170), v = save?.historia?.visual, u = v ? bustoURL(v, 240) : '';
   const D = DIFS[difQ], tag = [chefe() ? 'DUELO DECISIVO' : '', difQ ? D.nome.toUpperCase() : '', prova ? 'PROVAÇÃO' : ''].filter(Boolean).join(' · ');
   $('vs').innerHTML = `<div class="m m1"><div class="ft">${oponente.bg?.(px) ? `<i class="px" style="display:block;width:${px}px;height:${px}px;${oponente.bg(px)}"></i>` : esc(oponente.nome[0])}</div><div><h2>${esc(oponente.nome)}</h2><p>${tag ? esc(tag) + '<br>' : ''}${oponente.lp || 8000} PV · ${oponente.mao || 5} cartas</p></div></div>
-    <div class="m m2"><div class="ft">${u ? `<img alt="" class="px" src="${u}" style="height:${Math.round(px * 1.3)}px;align-self:start;margin-top:${Math.round(px * 0.03)}px">` : 'EU'}</div><div><h2>${esc(save.historia?.nome || 'Você')}</h2><p>Nível ${nivel(save)}<br>${esc(save.deck.nome || 'Deck')}</p></div></div><div class="x">VS</div>`;
+    <div class="m m2"><div class="ft">${u ? `<img alt="" class="px" src="${u}" style="width:${px}px;height:${px}px">` : 'EU'}</div><div><h2>${esc(save.historia?.nome || 'Você')}</h2><p>Nível ${nivel(save)}<br>${esc(save.deck.nome || 'Deck')}</p></div></div><div class="x">VS</div>`;
   $('vs').classList.add('on'); efeito('especial'); setTimeout(() => efeito('impacto'), 420);
   await new Promise((ok) => { const f = () => { clearTimeout(t); $('vs').onclick = null; ok(); }; const t = setTimeout(f, 2300); $('vs').onclick = f; });
   $('vs').classList.remove('on');

@@ -14,7 +14,7 @@ import { comToken, logado, conta, puxar } from '/js/conta.js';
 import { icone } from '/js/icones.js';
 import { tocar, efeito } from '/js/som.js';
 const $ = (i) => document.getElementById(i), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-$('nav').innerHTML = `<a href="/historia.html">${icone('mapa')}Mapa</a><a href="/jogo.html?tab=duelistas">${icone('duelo')}Duelo Livre</a><a href="/jogo.html?tab=deck">${icone('deck')}Deck</a><a class="on" href="/online.html">${icone('online')}Online</a>`;
+$('nav').innerHTML = `<a href="/historia.html">${icone('mapa')}Mapa</a><a href="/jogo.html?tab=duelistas">${icone('duelo')}Duelo Livre</a><a href="/jogo.html?tab=deck">${icone('deck')}Deck</a><a href="/jogo.html?tab=colecao">${icone('colecao')}Coleção</a><a class="on" href="/online.html">${icone('online')}Online</a><a href="/jogo.html?tab=mais">${icone('mais')}Mais</a>`;
 let tt; const toast = (t) => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2200); };
 tocar('mapa');
 const pool = await fetch('/data/cartas_goat.json').then((r) => r.json()), porId = new Map(pool.map((c) => [c.id, c]));

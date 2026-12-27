@@ -27,6 +27,9 @@
 | `engine/duel.mjs` | ~150 | Wrapper do `ocgcore-wasm`: cria o duelo, carrega os decks, faz o loop de mensagens, consulta zonas e guarda o vencedor. A fonte é `engine-src/duel.mjs`. |
 | `engine/ai.mjs` | ~375 | IA (veja `REGRAS.md`). A fonte é `engine-src/ai.mjs`. |
 | `jogo.html` | ~355 | Duelo Livre, deck builder (vários decks), coleção com filtros e a aba Mais (exportar/importar save e códigos). |
+| `js/boneco.js` | ~190 | Personagem do jogador, desenhado por camadas em 24×32. Cada parte (pele, olhos, cabelo, roupa, calça, tênis, acessório) tem cor própria. Para criar um corte, roupa ou acessório: acrescente o nome em `OPCOES` e o desenho na função correspondente. |
+| `js/deckbuilder.js` | ~210 | Construtor de decks: tela dividida, desfazer, meus decks, análise, mão de teste e completar automático. |
+| `js/filtros.js` | ~150 | Busca sem acento, filtros combinados, ordem, "combina com o deck" e grade que carrega aos poucos. Serve ao deck e à coleção. |
 | `js/save.js` | ~90 | Save: carregar/salvar, vários decks, validação de deck, novo jogo, sorteio de drops e códigos de trapaça. |
 | `js/progresso.js` | ~95 | XP, níveis, arquétipos, trilhas e migração de saves antigos. |
 | `js/retratos.js` | 8 | Recorte dos retratos nas folhas de sprites. |
