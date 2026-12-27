@@ -27,7 +27,8 @@
 | `engine/duel.mjs` | ~150 | Wrapper do `ocgcore-wasm`: cria o duelo, carrega os decks, faz o loop de mensagens, consulta zonas e guarda o vencedor. A fonte é `engine-src/duel.mjs`. |
 | `engine/ai.mjs` | ~375 | IA (veja `REGRAS.md`). A fonte é `engine-src/ai.mjs`. |
 | `jogo.html` | ~355 | Duelo Livre, deck builder (vários decks), coleção com filtros e a aba Mais (exportar/importar save e códigos). |
-| `js/boneco.js` | ~190 | Personagem do jogador, desenhado por camadas em 24×32. Cada parte (pele, olhos, cabelo, roupa, calça, tênis, acessório) tem cor própria. Para criar um corte, roupa ou acessório: acrescente o nome em `OPCOES` e o desenho na função correspondente. |
+| `js/boneco.js` + `img/visual.webp` | ~120 | Personagem do jogador: cabeça + tronco + pernas + óculos, recortados da folha de sprites por `tools/separar_personagem.py`. Cada pixel sabe a que parte pertence e o tom, por isso as cores nunca se misturam. |
+| `img/verso.svg` | — | Verso das cartas (duelo e pacotes). |
 | `js/deckbuilder.js` | ~210 | Construtor de decks: tela dividida, desfazer, meus decks, análise, mão de teste e completar automático. |
 | `js/filtros.js` | ~150 | Busca sem acento, filtros combinados, ordem, "combina com o deck" e grade que carrega aos poucos. Serve ao deck e à coleção. |
 | `js/save.js` | ~90 | Save: carregar/salvar, vários decks, validação de deck, novo jogo, sorteio de drops e códigos de trapaça. |
@@ -103,3 +104,8 @@
 - **Funções:**
   - `api/carta.js`: lê `cartas/<id>.jpg` do Blob privado;
   - `api/sync.js`: baixa as imagens da YGOPRODeck em lotes, de forma idempotente, uma única vez.
+
+## Efeitos que olham ou revelam cartas
+
+- `CONFIRM_CARDS` e `CONFIRM_DECKTOP` abrem a lista de cartas (`mostrarCartas`). O worker guarda em `vistas` o que cada jogador já viu, para a escolha seguinte não aparecer virada.
+- `SORT_CARD` abre `ordenar`. O ocgcore-wasm escreve um byte a mais nessa resposta; `Duel.respond` compensa.

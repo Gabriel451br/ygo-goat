@@ -61,7 +61,7 @@ html,body{height:100%;overflow:hidden}
 .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:8px}.mini span{position:relative;display:block;aspect-ratio:59/86;border-radius:4px;background:var(--p2) center/cover}.mini span.tem{opacity:.4}.mini span b{position:absolute;left:0;right:0;bottom:0;font-size:9px;text-align:center;background:rgba(7,9,23,.85);color:var(--gold)}
 .seg2{display:flex;gap:6px;margin-top:8px}.seg2 .btn{flex:1;min-height:38px;font-size:14px}
 .cartas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.carta{transition:transform .35s}
-.carta.virada{background:radial-gradient(ellipse 34% 24% at 50% 50%,#ffd880 0 22%,#7a4a12 26% 52%,transparent 56%),conic-gradient(#20284f,#131938,#20284f,#131938,#20284f);border:2px solid #b98a33;cursor:pointer}
+.carta.virada{background:#0d1233 url(/img/verso.svg) center/100% 100%;cursor:pointer}
 .carta.abre{animation:abre .4s}@keyframes abre{from{transform:rotateY(90deg) scale(1.12)}}.carta.brilho{box-shadow:0 0 0 2px var(--gold),0 0 22px var(--gold)}
 .carta .rar{position:absolute;left:0;right:0;bottom:0;font:700 10px var(--ti);text-align:center;background:rgba(7,9,23,.86);color:var(--gold);border-radius:0 0 6px 6px;padding:2px}
 .carta.nova::after{content:'NOVA';position:absolute;top:4px;left:4px;font:800 10px var(--ti);background:var(--jade);color:#06251f;border-radius:6px;padding:1px 5px}
@@ -294,10 +294,10 @@ function creditos() {
 
 /* ---------- criação de personagem ---------- */
 const ABAS_CRIAR = {
-  cabelo: ['Cabelo', [['op', 'cabelo', 'Corte'], ['cor', 'corCabelo', 'Cor do cabelo']]],
+  cabelo: ['Cabelo', [['op', 'cabelo', 'Corte'], ['cor', 'corCabelo', 'Cor do cabelo'], ['cor', 'corAcessorio', 'Boné, gorro e laços']]],
   rosto: ['Rosto', [['cor', 'pele', 'Pele'], ['cor', 'olhos', 'Olhos']]],
   roupa: ['Roupa', [['op', 'roupa', 'Parte de cima'], ['cor', 'corRoupa', 'Cor principal'], ['cor', 'corDetalhe', 'Detalhes'], ['op', 'baixo', 'Parte de baixo'], ['cor', 'corBaixo', 'Cor'], ['cor', 'corSapato', 'Tênis']]],
-  acess: ['Acessório', [['op', 'acessorio', 'Acessório'], ['cor', 'corAcessorio', 'Cor']]],
+  acess: ['Óculos', [['op', 'acessorio', 'Óculos'], ['cor', 'corAcessorio', 'Cor']]],
 };
 let animCriar = 0;
 /** Tela do personagem. editar = mudar o visual durante o jogo. */
@@ -309,11 +309,11 @@ function criarPersonagem(jaTemDeck, editar) {
       <input id="nome" class="campo" maxlength="14" placeholder="Nome do duelista" aria-label="Nome do duelista" value="${esc(editar ? H.nome : '')}"></div>
     <div class="abasC" role="tablist">${Object.entries(ABAS_CRIAR).map(([k, [t]]) => `<button role="tab" data-aba="${k}">${t}</button>`).join('')}</div>
     <div class="opsC" id="opsC"></div><div class="fimC"><button class="btn pri" id="pronto">${editar ? 'Salvar visual' : 'Começar a jogar'}</button></div>`;
-  const mini = (vis, busto) => { const c = document.createElement('canvas'); c.width = 24; c.height = busto ? 21 : 32; c.getContext('2d').drawImage(folha(vis), 24, busto ? 0 : 0, 24, c.height, 0, 0, 24, c.height); return c.toDataURL(); };
+  const mini = (vis, busto) => { const c = document.createElement('canvas'), y = busto ? 0 : 10; c.width = 24; c.height = busto ? 19 : 22; c.getContext('2d').drawImage(folha(vis), 24, y, 24, c.height, 0, 0, 24, c.height); return c.toDataURL(); };
   const opcoes = () => {
     document.querySelectorAll('.abasC [data-aba]').forEach((b) => { b.classList.toggle('on', b.dataset.aba === aba); b.setAttribute('aria-selected', b.dataset.aba === aba); });
     $('opsC').innerHTML = ABAS_CRIAR[aba][1].map(([tipo, k, t]) => `<h3>${t}</h3>` + (tipo === 'op'
-      ? `<div class="mods">${OPCOES[k].map((n, i) => `<button class="${v[k] === i ? 'on' : ''}" data-o="${k}" data-v="${i}"><img class="px" alt="" src="${mini({ ...v, [k]: i }, k === 'cabelo' || k === 'acessorio' && ![5, 7].includes(i))}">${n}</button>`).join('')}</div>`
+      ? `<div class="mods">${OPCOES[k].map((n, i) => `<button class="${v[k] === i ? 'on' : ''}" data-o="${k}" data-v="${i}"><img class="px" alt="" src="${mini({ ...v, [k]: i }, k === 'cabelo' || k === 'acessorio')}">${n}</button>`).join('')}</div>`
       : `<div class="sw">${CORES[k].map(([h, n]) => `<button aria-label="${n}" title="${n}" class="${v[k] === h ? 'on' : ''}" style="background:${h}" data-o="${k}" data-v="${h}"></button>`).join('')}</div>`)).join('');
     $('opsC').querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => { v = { ...v, [b.dataset.o]: b.dataset.v[0] === '#' ? b.dataset.v : +b.dataset.v }; const y = $('opsC').scrollTop; opcoes(); $('opsC').scrollTop = y; }));
   };

@@ -49,6 +49,8 @@ function snapshot(de = viewer) {
 }
 
 const loc = (c) => ({ controller: c.controller, location: c.location, sequence: c.sequence });
+const marca = (c) => `${c.controller}-${c.location}-${c.code}`;
+let vistas = [new Set(), new Set()];
 let events = [], lastHint = [null, null];
 function onMessage(m) {
   if (m.type === M.HINT && m.hint_type === 3 && m.player !== undefined) lastHint[m.player] = m.hint;
@@ -60,6 +62,11 @@ function onMessage(m) {
     case M.NEW_PHASE: case M.NEW_TURN: motivo = null; ataque = null; break;
     case M.CHAIN_END: motivo = null; break;
   }
+  // cartas que um jogador já viu por efeito (mão do rival, topo do baralho): continuam visíveis para ele até embaralhar ou virar o turno
+  if (m.type === M.CONFIRM_CARDS) for (const c of m.cards) vistas[m.player].add(marca(c));
+  if (m.type === M.CONFIRM_DECKTOP) for (const c of m.cards) { vistas[0].add(marca(c)); vistas[1].add(marca(c)); }
+  if (m.type === M.NEW_TURN) vistas = [new Set(), new Set()];
+  if (m.type === M.SHUFFLE_HAND || m.type === M.SHUFFLE_DECK) { const pre = `${m.player}-${m.type === M.SHUFFLE_HAND ? L.HAND : L.DECK}-`; for (const v of vistas) for (const k of [...v]) if (k.startsWith(pre)) v.delete(k); }
   if (VISUAL.has(m.type)) { if (online) m.vs = [snapshot(0), snapshot(1)]; else m.st = snapshot(); } // estado logo depois desta mensagem, para animar passo a passo
   events.push(m);
 }
@@ -74,10 +81,11 @@ function paraJogador(m, q) {
   if (m.type === M.MOVE && oculto(m.to, q)) e.card = 0;
   if (m.type === M.SET && m.controller !== q) e.code = 0;
   if (m.type === M.POS_CHANGE && m.controller !== q && (m.position & 0xa)) e.code = 0;
+  if (m.type === M.CONFIRM_CARDS && m.player !== q) e.cards = m.cards.map((c) => (c.controller === q && c.location !== L.DECK ? c : { ...c, code: 0 }));
   return e;
 }
 // só estas mensagens vão para o outro jogador (as demais podem revelar informação escondida)
-const PUBLICAS = new Set([...VISUAL, M.TOSS_COIN, M.TOSS_DICE, M.WIN]);
+const PUBLICAS = new Set([...VISUAL, M.TOSS_COIN, M.TOSS_DICE, M.WIN, M.CONFIRM_CARDS, M.CONFIRM_DECKTOP]);
 let pergunta = null;
 const paraOutro = (msg) => send({ type: 'remoto', msg });
 function flush() {
@@ -88,7 +96,7 @@ function flush() {
       send({ type: 'events', events: ev.map((m) => paraJogador(m, local)), state: snapshot(local) });
       paraOutro({ type: 'events', events: ev.map((m) => paraJogador(m, 1 - local)), state: snapshot(1 - local) });
     }
-  } else send({ type: 'events', events, state: snapshot() });
+  } else send({ type: 'events', events: events.map((m) => (m.type === M.CONFIRM_CARDS && humanos[0] !== humanos[1] ? paraJogador(m, viewer) : m)), state: snapshot() });
   events = [];
 }
 function fim(w, reason) {
@@ -109,7 +117,7 @@ function autoAnswer(p) {
       if (cm === 'smart' && !motivoPara(p.player)) return passar;
       break;
     }
-    case M.SELECT_PLACE: case M.SELECT_DISFIELD: case M.SORT_CARD: case M.SORT_CHAIN: case M.SELECT_COUNTER:
+    case M.SELECT_PLACE: case M.SELECT_DISFIELD: case M.SORT_CHAIN: case M.SELECT_COUNTER:
       return ai.respond(p, duel);
   }
   return null;
@@ -117,11 +125,13 @@ function autoAnswer(p) {
 
 function hidden(c, quem) {
   if (!c || c.controller === quem || !('code' in c)) return false;
+  if (vistas[quem].has(marca(c))) return false;
   if (c.location & (L.HAND | L.DECK | L.EXTRA)) return true;
   if (c.location & (L.MZONE | L.SZONE)) { const z = duel.card(c.controller, c.location, c.sequence, 2); return !z || (z.position & 0xa) !== 0; }
   return false;
 }
 function sanitize(p, quem) {
+  if (p.type === M.SORT_CARD) return p; // ordenar: quem ordena sempre vê as cartas
   const q = { ...p };
   for (const k of ['selects', 'select_cards', 'unselect_cards', 'selects_must', 'cards']) if (Array.isArray(q[k])) q[k] = q[k].map((c) => (hidden(c, quem) ? { ...c, code: 0 } : c));
   return q;
@@ -174,7 +184,7 @@ async function tratar(d) {
       online = d.modo === 'online'; local = troca ? 1 : 0; acabou = false; pending = null;
       if (d.modos) modos = troca ? [d.modos[1], d.modos[0]] : [...d.modos];
       humanos = d.modo === 'local' || online ? [true, true] : troca ? [false, true] : [true, false];
-      viewer = online ? local : humanos[0] ? 0 : 1; motivo = null; ataque = null; lastHint = [null, null]; events = [];
+      viewer = online ? local : humanos[0] ? 0 : 1; motivo = null; ataque = null; lastHint = [null, null]; events = []; vistas = [new Set(), new Set()];
       ai = new AI({ cardReader, codesForAnnounce: pool.map((c) => c.id), profile: d.profile || {} });
       const decks = troca ? [d.deck1, d.deck0] : [d.deck0, d.deck1];
       const par = (v, x) => { const a = [...(v || [x, x])]; return troca ? a.reverse() : a; }; // [você, oponente] -> lados do motor

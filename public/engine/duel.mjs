@@ -107,7 +107,12 @@ export class Duel {
     throw new Error('Loop do core não terminou');
   }
 
-  respond(response) { this.history.push(response); this.core.duelSetResponse(this.handle, response); }
+  respond(response) {
+    this.history.push(response);
+    // o ocgcore-wasm escreve o tamanho antes da ordem, mas o core espera só as posições: o "tamanho" vira a 1ª posição
+    if (response.order?.length) { const [p, ...resto] = response.order; response = { ...response, order: { length: p, [Symbol.iterator]: () => resto[Symbol.iterator]() } }; }
+    this.core.duelSetResponse(this.handle, response);
+  }
 
   start() { this.core.startDuel(this.handle); }
 

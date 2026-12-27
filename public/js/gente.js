@@ -1,4 +1,4 @@
-// Bonecos do mapa (24x32): NPCs recortados da folha de sprites; o jogador vem de boneco.js (desenhado por camadas).
+// Bonecos do mapa (24x32): NPCs recortados da folha de sprites; o jogador vem de boneco.js (montado com peças da mesma folha).
 // Cada personagem tem 7 quadros: frente (passo, parado), lado (passo, parado, passo), costas (passo, parado).
 import { folha as folhaBoneco } from '/js/boneco.js';
 const W = 24, H = 32;
@@ -42,5 +42,6 @@ export function bustoURL(v, px = 192) {
   const c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   const g = x.createLinearGradient(0, 0, 0, px); g.addColorStop(0, '#34449a'); g.addColorStop(1, '#141a3c'); x.fillStyle = g; x.fillRect(0, 0, px, px);
   x.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(px / 2, px * 0.45); x.arc(px / 2, px * 0.45, px, i * 1.047, i * 1.047 + 0.42); x.fill(); }
-  const k = px / 24; x.drawImage(doVisual(v), W, 0, W, 23, 0, px - 23 * k, 24 * k, 23 * k); return c.toDataURL();
+  const f = doVisual(v), d = f.getContext('2d').getImageData(W, 0, W, H).data; let y = 0; while (y < 12 && !d.subarray(y * W * 4, (y + 1) * W * 4).some((q, i) => i % 4 === 3 && q)) y++;
+  const n = 19, k = px / n; x.drawImage(f, W + 2, y, n, H - y, k * -0.5, k * 1.2, n * k, (H - y) * k); return c.toDataURL();
 }

@@ -31,7 +31,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 .z .cnt{position:absolute;top:-4px;right:-3px;z-index:2;font:800 11px var(--ti);background:#070917;border:1px solid var(--line);border-radius:7px;padding:0 5px}
 .card{width:90%;border-radius:4px;box-shadow:0 3px 7px rgba(0,0,0,.6);transition:transform .25s}
 .card.def{transform:rotate(90deg) scale(.74)}
-.card.back{background:radial-gradient(ellipse 34% 24% at 50% 50%,#ffd880 0 22%,#7a4a12 26% 52%,transparent 56%),conic-gradient(from 45deg at 50% 50%,#20284f,#131938,#20284f,#131938,#20284f);border:2px solid #b98a33;box-shadow:inset 0 0 0 1.5px #0a0c18,0 3px 7px rgba(0,0,0,.6)}
+.card.back{background:#0d1233 url(/img/verso.svg) center/100% 100%;border-radius:5%/3.5%;box-shadow:0 3px 7px rgba(0,0,0,.6)}
 .card .stat{position:absolute;left:-4%;right:-4%;bottom:-3px;letter-spacing:-.03em;font:800 clamp(7.5px,calc(var(--cw) * .172),12px)/1.5 var(--ti);text-align:center;background:#070917ee;border-radius:5px;box-shadow:0 0 0 1px var(--line);font-variant-numeric:tabular-nums}
 .stat .up{color:#7df0a5}.stat .dn{color:#ff8fa0}
 .card.def .stat{transform:rotate(-90deg);bottom:44%;left:-42%;right:-42%}
@@ -81,6 +81,9 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 .opts{display:flex;flex-direction:column;gap:9px;margin-top:12px}
 .pick{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:9px;margin:10px 0}
 .pick button{background:none;border:2px solid transparent;border-radius:10px;padding:3px}.pick .card{width:100%}.pick button.sel{border-color:var(--gold);background:rgba(243,189,77,.14)}
+.pick button{position:relative}.ordem{position:absolute;top:-4px;right:-4px;min-width:26px;height:26px;border-radius:13px;background:var(--gold);color:#2a1804;font:800 15px/26px var(--ti);padding:0 6px;text-align:center;box-shadow:0 2px 6px #000}
+.fmini{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:9px 11px;max-height:23dvh;overflow:auto}.fmini b{display:block;font:700 15px var(--ti)}.fmini .meta{display:block;font-size:12.5px}.fmini p{margin:5px 0 0;font-size:13.5px;line-height:1.35}
+.grudado{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:#0c0f20;margin:0 -16px calc(-18px - env(safe-area-inset-bottom));padding:10px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .pick small{display:block;font-size:11px;line-height:1.2;margin-top:4px}
 #log{position:fixed;right:6px;top:64px;width:min(330px,84vw);max-height:50vh;overflow:auto;background:rgba(10,13,29,.97);border:1px solid var(--line);border-radius:14px;padding:9px 12px;font-size:13px;display:none;z-index:18}#log.on{display:block}#log p{margin:3px 0}
 #start{position:fixed;inset:0;background:var(--bg);z-index:24;display:grid;place-items:center;padding:20px;overflow:auto}#start .box{width:min(460px,100%)}#start h1{font-size:32px;margin:0 0 6px}#start label{display:block;margin:14px 0 6px;font-weight:600}
@@ -346,6 +349,7 @@ async function animar(evs, fim) {
         efeito(esp || forte ? 'especial' : 'invoca'); render(); const el = zonaEl(m); if (el) { const [x, y, r] = FX.centro(el); FX.selo(x, y, cor, r.width * (forte ? 1.35 : 1)); el.firstElementChild?.animate([{ transform: 'translateY(-46px) scale(1.7)', opacity: 0, filter: 'brightness(3)' }, { filter: 'brightness(1)' }], { duration: 380, easing: 'cubic-bezier(.5,0,.8,.4)' }); }
         await reveal(m.code, t, outro ? 1100 : 620, outro); if (el && forte) FX.tremer($('board'), 6); break;
       }
+      case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: await mostrarCartas(m); break;
       case M.CHAINING: {
         elo++; render(); contexto = { code: m.code, txt: t }; const c = info(m.code), cor = corDe(m.code), el = zonaEl(m); efeito(elo > 1 ? 'corrente' : c?.tipo === 'Armadilha' ? 'armadilha' : 'magia');
         if (el) { const [x, y, r] = FX.centro(el); FX.anel(x, y, cor, r.width); FX.faiscas(x, y, cor, 18, 190); if (elo > 1) FX.numero(x, y, `×${elo}`, '#fff'); }
@@ -396,6 +400,34 @@ async function reveal(code, text, ms = 1300, podePausar = true, pausarJa = false
   if (pausar) await lerCarta(code, text);
   await sleep(120);
 }
+/** Efeito que revela cartas: topo do baralho, mão do rival, carta buscada. */
+async function mostrarCartas(m) {
+  const topo = m.type === M.CONFIRM_DECKTOP, cs = m.cards.filter((c) => c.code); if (!cs.length) return;
+  if (!topo) cs.sort((a, b) => (a.location === L.DECK && b.location === L.DECK ? b.sequence - a.sequence : 0)); // topo primeiro
+  if (!topo && m.player !== me() && modo !== 'local') return; // só o rival viu: fica no histórico
+  const c0 = cs[0], dono = c0.controller, noDeck = topo || c0.location === L.DECK;
+  if (modo === 'local' && !topo && m.player !== visto) { await passar(m.player); visto = m.player; }
+  if (!noDeck && cs.length === 1 && dono !== me()) { efeito('carta'); await reveal(c0.code, `${who(dono)} mostrou ${name(c0.code)}`, 1500); return; }
+  const prox = queue[0]; // a escolha logo em seguida já mostra essas mesmas cartas: não repete
+  if (prox?.type === 'prompt' && Array.isArray(prox.prompt.selects) && prox.prompt.selects.length && cs.every((c) => prox.prompt.selects.some((x) => x.code === c.code))) return;
+  efeito('compra'); const t = noDeck ? `${cs.length > 1 ? 'Cartas' : 'Carta'} do baralho${dono === me() ? '' : ` de ${who(dono) === 'Oponente' ? 'seu oponente' : who(dono)}`}` : c0.location === L.HAND ? `Mão de ${who(dono) === 'Oponente' ? 'seu oponente' : who(dono)}` : 'Cartas reveladas';
+  await new Promise((ok) => {
+    open(`<h3>${esc(t)}</h3><p class="meta">${noDeck && cs.length > 1 ? 'A primeira é a do topo. ' : ''}Toque numa carta para ler.</p><div class="pick">${cs.map((c, i) => `<button data-i="${i}">${cardHTML({ code: c.code, pos: 1 })}<small>${noDeck && cs.length > 1 ? `${i + 1}. ` : ''}${esc(name(c.code))}</small></button>`).join('')}</div><div id="ficha"></div><div class="opts"><button class="btn pri" data-n>Continuar</button></div>`, true);
+    panel.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { panel.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); $('ficha').innerHTML = fichaMini(cs[+b.dataset.i].code); }));
+    panel.querySelector('[data-n]').onclick = () => { close(); ok(); };
+  });
+}
+const fichaMini = (code) => { if (!code) return '<div class="fmini"><b>Carta virada</b></div>'; const t = cardText(code); return `<div class="fmini"><b>${esc(t.title)}</b><span class="meta">${esc(t.meta)}</span><p>${esc(t.text)}</p></div>`; };
+/** Olho Grande e parecidas: toque na ordem em que quer comprar. */
+function ordenar(title, cards) {
+  let ord = [];
+  open(`<h3>${esc(title)}</h3><p class="meta">Toque nas cartas na ordem em que quer comprar. A número 1 fica no topo do baralho.</p><div class="pick">${cards.map((c, i) => `<button data-i="${i}">${cardHTML({ code: c.code, pos: 1 }, {})}<small>${esc(name(c.code))}</small></button>`).join('')}</div><div id="ficha"></div>
+    <div class="opts"><button class="btn pri" data-ok disabled>Confirmar ordem</button><button class="btn" data-n>Deixar como está</button></div>`, true);
+  const pinta = () => { panel.querySelectorAll('[data-i]').forEach((b) => { const n = ord.indexOf(+b.dataset.i); b.classList.toggle('sel', n >= 0); b.querySelector('.ordem')?.remove(); if (n >= 0) b.insertAdjacentHTML('beforeend', `<b class="ordem">${n + 1}</b>`); }); panel.querySelector('[data-ok]').disabled = ord.length !== cards.length; };
+  panel.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { const i = +b.dataset.i, n = ord.indexOf(i); if (n >= 0) ord.splice(n, 1); else ord.push(i); $('ficha').innerHTML = fichaMini(cards[i].code); if (ord.length === cards.length - 1 && n < 0) ord.push(cards.findIndex((_, k) => !ord.includes(k))); pinta(); }));
+  panel.querySelector('[data-ok]').onclick = () => { close(); reply({ type: R.SORT_CARD, order: cards.map((_, i) => ord.indexOf(i)) }); };
+  panel.querySelector('[data-n]').onclick = () => { close(); reply({ type: R.SORT_CARD, order: null }); };
+}
 function lerCarta(code, contextoTxt) {
   return new Promise((ok) => {
     const t = cardText(code);
@@ -428,6 +460,7 @@ function logEvent(m) {
     case M.DAMAGE: t = `${who(m.player)} perdeu ${m.amount} PV`; flash(m.player); break;
     case M.PAY_LPCOST: t = `${who(m.player)} pagou ${m.amount} PV`; flash(m.player); break;
     case M.RECOVER: t = `${who(m.player)} ganhou ${m.amount} PV`; break;
+    case M.CONFIRM_CARDS: case M.CONFIRM_DECKTOP: { const n = m.cards.filter((c) => c.code).map((c) => name(c.code)); t = m.type === M.CONFIRM_DECKTOP ? `Topo do baralho: ${n.join(', ')}` : `${who(m.player)} viu ${n.length === m.cards.length ? n.join(', ') : `${m.cards.length} carta(s)`}`; break; }
     case M.TOSS_COIN: t = `Moeda: ${m.results.map((x) => (x ? 'cara' : 'coroa')).join(', ')}`; break;
     case M.TOSS_DICE: t = `Dado: ${m.results.join(', ')}`; break;
     case M.MOVE:
@@ -646,6 +679,7 @@ function showPrompt(d) {
       panel.querySelector('[data-c]')?.addEventListener('click', () => { close(); reply({ type: R.SELECT_UNSELECT_CARD, index: null }); });
       return;
     }
+    case M.SORT_CARD: return ordenar('Ordene o topo do baralho', p.cards);
     case M.ANNOUNCE_RACE: case M.ANNOUNCE_ATTRIB: {
       const isRace = p.type === M.ANNOUNCE_RACE;
       const NAMES = isRace ? ['Guerreiro', 'Mago', 'Fada', 'Demônio', 'Zumbi', 'Máquina', 'Aqua', 'Piro', 'Rocha', 'Besta Alada', 'Planta', 'Inseto', 'Trovão', 'Dragão', 'Besta', 'Besta-Guerreira', 'Dinossauro', 'Peixe', 'Serpente Marinha', 'Réptil', 'Psíquico', 'Besta Divina'] : ['TERRA', 'ÁGUA', 'FOGO', 'VENTO', 'LUZ', 'TREVAS', 'DIVINO'];
@@ -706,20 +740,26 @@ function pickCampo(title, list, make, cancelResp, lista) {
 }
 // peso: quanto cada carta vale (tributos que contam como 2, por exemplo)
 function pickCards(title, list, min, max, make, cancelResp, must = [], peso = null) {
-  const sel = new Set();
+  const sel = new Set(), uma = min === 1 && max === 1;
   const total = () => [...sel].reduce((a, i) => a + (peso ? peso(list[i]) : 1), 0);
   const duplos = peso ? list.filter((c) => peso(c) > 1) : [];
-  open(`<h3>${esc(title)}</h3><p class="meta">Escolha ${min === max ? min : `de ${min} a ${max}`}${peso ? ' tributo(s)' : ''}.</p>${duplos.length ? `<p class="meta">Conta como 2 tributos: ${duplos.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}${must.length ? `<p class="meta">Obrigatórias: ${must.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}
-    <div class="pick">${list.map((c, i) => `<button data-i="${i}">${cardHTML({ code: c.code, pos: 1 })}<small>${esc(name(c.code))}<br>${esc(locName(c))}</small></button>`).join('')}</div>
-    <div class="opts"><button class="btn pri" data-ok disabled>Confirmar</button>${cancelResp ? '<button class="btn" data-c>Cancelar</button>' : ''}</div>`, true);
-  const ok = panel.querySelector('[data-ok]');
-  panel.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => {
-    const i = +b.dataset.i;
-    if (sel.has(i)) sel.delete(i); else if (peso ? total() < min : sel.size < max) sel.add(i);
-    b.classList.toggle('sel', sel.has(i));
-    ok.disabled = peso ? total() < min : sel.size < min || sel.size > max;
-    if (min === 1 && max === 1 && sel.size === 1 && (!peso || total() >= 1)) { close(); reply(make([...sel])); }
+  // escolha de uma carta no baralho: cópias iguais aparecem juntas
+  const vezes = new Map(), itens = []; list.forEach((c, i) => { const k = uma && c.code && c.location === L.DECK ? `${c.controller}-${c.code}` : `#${i}`; if (vezes.has(k)) vezes.get(k).n++; else { const x = { c, i, n: 1 }; vezes.set(k, x); itens.push(x); } });
+  if (list.length > 6 && list.every((c) => c.location === L.DECK)) itens.sort((x, y) => name(x.c.code).localeCompare(name(y.c.code)));
+  open(`<h3>${esc(title)}</h3><p class="meta">Escolha ${min === max ? min : `de ${min} a ${max}`}${peso ? ' tributo(s)' : ''}. Toque para ver o que a carta faz.</p>${duplos.length ? `<p class="meta">Conta como 2 tributos: ${duplos.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}${must.length ? `<p class="meta">Obrigatórias: ${must.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}
+    ${itens.length > 12 ? '<input class="campo" id="pq" type="search" placeholder="Buscar pelo nome" aria-label="Buscar carta" autocomplete="off">' : ''}
+    <div class="pick">${itens.map(({ c, i, n }) => `<button data-i="${i}">${cardHTML({ code: c.code, pos: c.code ? 1 : 10 })}${n > 1 ? `<b class="ordem">×${n}</b>` : ''}<small>${esc(name(c.code))}<br>${esc(locName(c))}</small></button>`).join('')}</div>
+    <div class="opts grudado"><div id="ficha"></div><button class="btn pri" data-ok disabled>Confirmar</button>${cancelResp ? '<button class="btn" data-c>Cancelar</button>' : ''}</div>`, true);
+  const ok = panel.querySelector('[data-ok]'), bs = [...panel.querySelectorAll('[data-i]')];
+  const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  $('pq')?.addEventListener('input', (e) => { const q = semAcento(e.target.value); bs.forEach((b) => { const c = list[+b.dataset.i].code; b.hidden = !semAcento(name(c) + ' ' + (info(c)?.nome || '')).includes(q); }); });
+  bs.forEach((b) => (b.onclick = () => {
+    const i = +b.dataset.i, tinha = sel.has(i);
+    if (uma && !peso) { sel.clear(); if (!tinha) sel.add(i); } else if (tinha) sel.delete(i); else if (peso ? total() < min : sel.size < max) sel.add(i);
+    bs.forEach((x) => x.classList.toggle('sel', sel.has(+x.dataset.i))); $('ficha').innerHTML = tinha ? '' : fichaMini(list[i].code);
+    ok.disabled = peso ? total() < min : sel.size < min || sel.size > max; if (max > 1) ok.textContent = `Confirmar (${peso ? total() : sel.size})`;
   }));
+  if (min === 0) ok.disabled = false;
   ok.onclick = () => { close(); reply(make([...sel])); };
   panel.querySelector('[data-c]')?.addEventListener('click', () => { close(); reply(cancelResp); });
 }
