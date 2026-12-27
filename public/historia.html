@@ -6,7 +6,7 @@
 <style>
 html,body{height:100%;overflow:hidden}
 .tela{position:fixed;inset:0;display:none;flex-direction:column}.tela.on{display:flex}
-#titulo{align-items:center;justify-content:flex-end;padding:20px 20px calc(26px + env(safe-area-inset-bottom));background:radial-gradient(90% 55% at 50% 26%,#2b3575,#121736 55%,#080a16);overflow:auto}
+#titulo{align-items:center;justify-content:flex-end;padding:20px 20px calc(26px + env(safe-area-inset-bottom));background:radial-gradient(90% 55% at 50% 26%,#2b3575,#121736 55%,#080a16);overflow:hidden auto}
 #titulo .astro{position:absolute;left:50%;top:27%;width:min(118vw,560px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:.5;animation:gira 90s linear infinite}@keyframes gira{to{transform:translate(-50%,-50%) rotate(1turn)}}
 #titulo .marca{position:absolute;top:18%;left:0;right:0;text-align:center;padding:0 16px}
 #titulo h1{margin:0;font-size:clamp(42px,13.5vw,74px);font-weight:800;color:#ffe3a0;text-shadow:0 3px 0 #a5641a,0 7px 0 #45230a,0 0 44px rgba(243,189,77,.55)}
