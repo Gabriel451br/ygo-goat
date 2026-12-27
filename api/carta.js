@@ -7,7 +7,7 @@ export default async function handler(req, res) {
   const r = await get(`cartas/${id}.jpg`, { access: 'private' }).catch(() => null);
   if (!r || r.statusCode !== 200) { res.status(404).send('não encontrada'); return; }
   res.setHeader('Content-Type', 'image/jpeg');
-  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
   const buf = Buffer.from(await new Response(r.stream).arrayBuffer());
   res.status(200).send(buf);
 }

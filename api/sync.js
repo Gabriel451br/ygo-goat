@@ -1,5 +1,6 @@
 // Baixa as imagens das cartas da YGOPRODeck UMA vez e guarda no Blob privado do projeto.
-// Uso: /api/sync?from=0&n=150  (idempotente: pula o que já foi salvo)
+// Uso: /api/sync?from=0&n=150&chave=...  (idempotente: pula o que já foi salvo)
+// Fica desligada: só funciona se a variável SYNC_CHAVE existir no projeto da Vercel e a chave enviada for igual.
 import { put, head, BlobNotFoundError } from '@vercel/blob';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,8 +21,9 @@ async function existe(path) {
 }
 
 export default async function handler(req, res) {
-  const SENHAS = senhas();
   const url = new URL(req.url, 'http://x');
+  if (!process.env.SYNC_CHAVE || url.searchParams.get('chave') !== process.env.SYNC_CHAVE) { res.status(404).send('não encontrada'); return; }
+  const SENHAS = senhas();
   const from = Math.max(0, parseInt(url.searchParams.get('from') || '0', 10));
   const n = Math.min(200, Math.max(1, parseInt(url.searchParams.get('n') || '150', 10)));
   const lote = SENHAS.slice(from, from + n);

@@ -73,7 +73,7 @@ O projeto já está configurado para a Vercel: `vercel.json`, framework "Other",
 cd app && vercel --prod
 ```
 
-Para que `/api/carta` funcione, é preciso ligar um Blob store no projeto (variável `BLOB_READ_WRITE_TOKEN`) e rodar `/api/sync?from=0&n=150` algumas vezes, aumentando o `from`, para baixar as imagens.
+Para usar `/api/sync`, crie a variável `SYNC_CHAVE` no projeto da Vercel. Para que `/api/carta` funcione, é preciso ligar um Blob store no projeto (variável `BLOB_READ_WRITE_TOKEN`) e rodar `/api/sync?from=0&n=150&chave=SUA_CHAVE` algumas vezes, aumentando o `from`, para baixar as imagens.
 
 ## Ferramentas para desenvolvimento
 
