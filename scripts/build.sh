@@ -31,7 +31,15 @@ for f in duel ai; do sed "s#from 'ocgcore-wasm'#from '/engine/ocgcore/index.js'#
 mkdir -p engine-patches
 sed 's/return s.cfilter2(Duel.GetAttacker()) or s.cfilter2(Duel.GetAttackTarget())/return s.cfilter2(Duel.GetAttacker(),tp) or s.cfilter2(Duel.GetAttackTarget(),tp)/' "$RAW/cardscripts/goat/c504700151.lua" > engine-patches/c504700151.lua
 # Casulo da Evolução: equipar da mão não gasta a Invocação-Normal
+# Magia Dupla: com outra cópia no cemitério do oponente o script procurava a si mesmo sem parar (travava o duelo)
+sed -E 's/^function s\.filter[12]\(c,e,tp,.*$/&\n\tif c:IsCode(id) then return false end/' "$RAW/cardscripts/official/c24096228.lua" > engine-patches/c24096228.lua
+# Formação União: a versão GOAT testava o equipamento com a função errada e nunca podia equipar
+sed 's/ec:CheckEquipTarget(c)/ec:CheckUnionTarget(c)/' "$RAW/cardscripts/goat/c504700048.lua" > engine-patches/c504700048.lua
+# Anel do Magnetismo: dava erro quando outra carta tentava reequipá-lo
+sed 's/and not e:GetHandler():GetEquipTarget():IsImmuneToEffect(e)/and not (e:GetHandler():GetEquipTarget() and e:GetHandler():GetEquipTarget():IsImmuneToEffect(e))/' "$RAW/cardscripts/goat/c504700030.lua" > engine-patches/c504700030.lua
+cp "$RAW/cardscripts/official/c18144506.lua" engine-patches/c18144506.lua  # o banco usa a arte alternativa (…507), mas o motor pede o script do número original
 sed '/e1:SetCost(s.eqcost)/d' "$RAW/cardscripts/goat/c504700067.lua" > engine-patches/c504700067.lua
 python3 -I scripts/build_engine.py "$RAW" public engine-patches
+python3 -I scripts/ajustes_motor.py public engine-patches
 
 # 3) bonecos do mapa: img/gente.webp + gente.json já vêm prontos (recorte em tools/recortar_sprites.py)

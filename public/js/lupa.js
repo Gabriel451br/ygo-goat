@@ -13,7 +13,7 @@ export function criarLupa({ dados, efeito = () => {}, acoes }) {
   function desenha(lado = 0) {
     const it = lista[pos], d = dados(it.id); if (!d) return fechar();
     const mais = it.extra || acoes?.(it.id, it.el) || {}, n = lista.length;
-    el.innerHTML = `<div class="lpC ${lado > 0 ? 'dir' : lado < 0 ? 'esq' : ''}"><div class="lpI"><img alt="" src="${d.img}" draggable="false"></div>
+    el.innerHTML = `<div class="lpC ${lado > 0 ? 'dir' : lado < 0 ? 'esq' : ''}"><div class="lpI">${d.arte || `<img alt="" src="${d.img}" draggable="false">`}</div>
       <div class="lpT"><h3>${esc(d.nome)}</h3>${d.sub && d.sub !== d.nome ? `<p class="lpS">${esc(d.sub)}</p>` : ''}<div class="lpM">${d.selos.filter(Boolean).map((s) => `<span>${esc(s)}</span>`).join('')}</div>${it.nota ? `<p class="lpN">${esc(it.nota)}</p>` : ''}
       <div class="lpX">${esc(d.texto) || 'Sem efeito.'}</div>${d.rodape ? `<p class="lpS">${d.rodape}</p>` : ''}${mais.html || ''}</div></div>
       <div class="lpB">${n > 1 ? `<button class="btn ic" data-lp="-1" aria-label="Carta anterior" ${pos ? '' : 'disabled'}>‹</button><span>${pos + 1} de ${n}</span><button class="btn ic" data-lp="1" aria-label="Próxima carta" ${pos < n - 1 ? '' : 'disabled'}>›</button>` : ''}<button class="btn pri" id="fecharCarta">Fechar</button></div>`;

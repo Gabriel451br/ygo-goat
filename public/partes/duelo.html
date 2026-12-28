@@ -51,6 +51,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 #hand .h + .h{margin-left:var(--hm,0px)}#hand .card{width:100%;border-radius:6px}
 #hand .h.act{cursor:pointer}#hand .h.act .card{box-shadow:0 0 0 2px var(--gold),0 0 13px rgba(243,189,77,.75)}
 .sel1{z-index:6!important}.usar{display:flex;gap:10px;align-items:center;padding:8px;margin:0 0 8px;border:1px solid var(--gold);border-radius:12px;background:rgba(243,189,77,.08)}.usar>div{flex:1;min-width:0}.usar b,.usar small{display:block}.usar small{color:var(--mut);margin:2px 0 6px}.uC{flex:0 0 58px;width:58px;aspect-ratio:59/86;position:relative;padding:0;border:0;background:none}.uC .card{width:100%;height:100%}.uB{display:flex;flex-direction:column;gap:6px}.uB .btn{min-height:42px}.ban.act{border-color:var(--gold);color:var(--gold)}
+#ctx .nota{margin:0;padding:0 6px;font:600 12px/1.3 var(--ti);color:#ffd37a}
 #hand .h.sel1{transform:translateY(-16px) scale(1.07)}
 #actions{display:flex;gap:7px;padding:4px 8px 8px;flex-wrap:wrap;min-height:58px}#actions .btn{flex:1}
 .aviso{flex:1 1 100%;text-align:center;font-weight:700;color:var(--gold);font-size:14px}
@@ -88,7 +89,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 .xpbox{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;margin:10px 0;font:700 14px var(--ti)}
 .detail{display:grid;grid-template-columns:minmax(0,38%) 1fr;gap:13px}
 .txt{font-size:14px;white-space:pre-wrap;color:#d5dbf5}
-.opts{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.opts{clear:both;display:flex;flex-direction:column;gap:9px;margin-top:12px}
 .pick{display:grid;align-items:start;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:9px;margin:10px 0}
 .pick button{background:none;border:2px solid transparent;border-radius:10px;padding:3px}.pick .card{width:100%}.pick button.sel{border-color:var(--gold);background:rgba(243,189,77,.14)}
 .pick button{position:relative}.ordem{position:absolute;top:-4px;right:-4px;min-width:26px;height:26px;border-radius:13px;background:var(--gold);color:#2a1804;font:800 15px/26px var(--ti);padding:0 6px;text-align:center;box-shadow:0 2px 6px #000}
@@ -152,6 +153,7 @@ import { comDif, DIFS, premioCartas, contarDia } from '/js/economia.js';
 import { tocar, efeito, som, ajustarSom } from '/js/som.js';
 import { criarLupa, dadosCarta } from '/js/lupa.js';
 import * as FX from '/js/fx.js';
+import { somaValida } from '/engine/ai.mjs';
 import { bustoURL } from '/js/gente.js';
 import { estiloRetrato } from '/js/retratos.js';
 {
@@ -160,6 +162,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const j = (u) => fetch(u).then((r) => r.json());
 const [pool, strings, decks] = await Promise.all([j('/data/cartas_goat.json'), j('/engine/data/strings.json'), j('/data/decks.json')]);
 const byId = new Map(); for (const c of pool) { byId.set(c.id, c); if (!byId.has(c.senha)) byId.set(c.senha, c); }
+// fichas (tokens): não são cartas do deck; a arte vem da carta que as criou
+const fichasD = await j('/data/fichas.json').catch(() => ({}));
+for (const [id, f] of Object.entries(fichasD)) { const mae = byId.get(f.de); if (!byId.has(+id)) byId.set(+id, { id: +id, ficha: true, mae, senha: mae?.senha, nome: f.nome, tipo: 'Monstro', subtipos: ['Ficha'], atributo: f.atributo, raca: f.raca, nivel: f.nivel, atk: f.atk, def: f.def, texto: `Ficha criada por "${mae?.nome_pt || mae?.nome || '?'}". Sai do jogo quando deixa o campo.` }); }
+const fichaDentro = (c) => `<span class="tkN">${esc(c.nome.replace('Ficha ', ''))}</span><span class="tkA" style="background-image:url('${img(c.id)}')"></span><span class="tkF">FICHA</span>`;
 const info = (code) => byId.get(code);
 const name = (code) => { const c = info(code); return c ? (c.nome_pt || c.nome) : (code ? 'Ficha' : 'Carta virada'); };
 const img = (code) => `/api/carta?id=${Number(info(code)?.senha ?? code)}`;
@@ -260,7 +266,7 @@ for (const sel of [$('d0'), $('d1')]) sel.innerHTML = Object.entries(decks).map(
 $('d1').selectedIndex = 1;
 let worker = salaId ? { postMessage() {} } : new Worker('/engine/worker.js', { type: 'module' });
 const MODOS = { smart: 'Correntes: Inteligente', always: 'Correntes: Sempre', never: 'Correntes: Nunca' };
-const DESC_MODOS = { smart: 'Só pergunta quando o oponente invoca, ataca ou ativa algo.', always: 'Pergunta em toda janela possível (como no EDOPro).', never: 'Nunca pergunta; só ativa o que for obrigatório.' };
+const DESC_MODOS = { smart: 'Pergunta quando o oponente age e quando uma carta sua tem efeito para aquele momento (dano, compra, fim de turno...).', always: 'Pergunta em toda janela possível (como no EDOPro).', never: 'Não pergunta por respostas. Os efeitos de gatilho das suas cartas continuam aparecendo.' };
 let chainMode = 'smart', pausaSempre = false;
 try { pausaSempre = localStorage.getItem('ygo-pausa') === '1'; } catch {}
 try { chainMode = localStorage.getItem('ygo-chain-mode') || 'smart'; } catch {}
@@ -531,7 +537,8 @@ function cardHTML(z, opts = {}) {
   const ci = info(z.code), cl = (v, b) => (b === undefined || b === null || b < 0 || v === b ? '' : v > b ? 'up' : 'dn');
   const stat = showFace && !down && z.atk !== undefined && opts.mon ? `<span class="stat"><span class="${cl(z.atk, ci?.atk)}">${z.atk}</span>/<span class="${cl(z.def, ci?.def)}">${z.def}</span></span>` : '';
   const eye = down && z.code && opts.own ? '<span class="eye" title="Só você vê"></span>' : '';
-  return `<div class="card ${showFace ? '' : 'back'} ${def && opts.mon ? 'def' : ''}" ${z.code && ci && (showFace || opts.own) ? `data-lupa="${z.code}"` : ''} style="${showFace ? `background-image:url('${img(z.code)}')` : ''}">${stat}${eye}</div>`;
+  const tk = showFace && ci?.ficha;
+  return `<div class="card ${showFace ? '' : 'back'} ${tk ? 'tk' : ''} ${def && opts.mon ? 'def' : ''}" ${z.code && ci && (showFace || opts.own) ? `data-lupa="${z.code}"` : ''} style="${showFace && !tk ? `background-image:url('${img(z.code)}')` : ''}">${tk ? fichaDentro(ci) : ''}${stat}${eye}</div>`;
 }
 let irFase = new Map(); // fases para onde dá para ir agora
 function mostrarLP(p, sl, lp) {
@@ -634,7 +641,8 @@ function menuCarta(el, code, z, acts) {
   acts = [...acts].sort((a, b) => ORDEM(a.label) - ORDEM(b.label)); const m = $('ctx'); el.classList.add('sel1'); efeito('carta');
   ctxDe = { k: el.dataset.k, code };
   const curto = (t) => esc(t.replace(' (virado para baixo)', '').replace(' (virada para baixo)', '').replace('Invocar por Invocação-Especial', 'Invocação-Especial'));
-  m.innerHTML = resumoCarta(code, z) + (acts.length ? `<div class="acs">${acts.map((a, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="${i}"><i>${ICO(a.label)}</i>${curto(a.label)}</button>`).join('')}</div>` : '') + (info(code) ? '' : `<button class="btn" data-v><i>ⓘ</i>Ler carta</button>`);
+  const nd = semDireto.get(el.dataset.k);
+  m.innerHTML = resumoCarta(code, z) + (nd ? `<p class="nota">${esc(nd)}</p>` : '') + (acts.length ? `<div class="acs">${acts.map((a, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="${i}"><i>${ICO(a.label)}</i>${curto(a.label)}</button>`).join('')}</div>` : '') + (info(code) ? '' : `<button class="btn" data-v><i>ⓘ</i>Ler carta</button>`);
   // fica onde não cobre a mesa: ao lado do campo em tela larga; no celular, na faixa entre o campo e a mão
   const bo = $('board').getBoundingClientRect(), lado = innerWidth - bo.right >= 250; m.className = `on ${lado ? 'lado2' : 'doca'}`; m.style.left = m.style.top = '';
   if (lado) { const r = el.getBoundingClientRect(); m.style.left = `${bo.right + 10}px`; m.style.top = `${Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.top))}px`; }
@@ -665,7 +673,7 @@ function cardText(code) {
   return { title: c.nome_pt || c.nome, sub: c.nome_pt ? c.nome : '', meta, text: c.texto_pt || c.texto };
 }
 const ORDEM = (l) => (/^Ativar|^Atacar/.test(l) ? 0 : /^Invocar/.test(l) ? 1 : /^Baixar/.test(l) ? 2 : 3);
-const LUPA = criarLupa({ efeito, dados: (code) => { const c = info(code); return c && dadosCarta(c, { img: img(code) }); } });
+const LUPA = criarLupa({ efeito, dados: (code) => { const c = info(code); const d = c && dadosCarta(c, { img: img(code) }); if (c?.ficha) d.arte = `<div class="card tk">${fichaDentro(c)}</div>`; return d; } });
 function showDetail(code, z, acts) {
   if (!acts.length && info(code)) { LUPA.abrir([{ id: code, nota: z && (z.pos & P.FACEDOWN) ? 'Virada para baixo: só você vê.' : z && z.atk !== undefined ? `Agora no campo: ATK ${z.atk} / DEF ${z.def}` : '' }]); return; }
   acts = [...acts].sort((a, b) => ORDEM(a.label) - ORDEM(b.label));
@@ -677,18 +685,17 @@ function showDetail(code, z, acts) {
   panel.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { close(); reply(acts[+b.dataset.a].resp); }));
   panel.querySelector('[data-x]').onclick = close;
 }
-const LUGAR = { grave: L.GRAVE, ban: L.REMOVED, extra: L.EXTRA };
+const LUGAR = { deck: L.DECK, grave: L.GRAVE, ban: L.REMOVED, extra: L.EXTRA };
 /** Cartas do cemitério, banidas ou Deck Extra que têm uma ação agora (ex.: XYZ-Dragon Cannon, que dispensa Polimerização). */
 function acoesPilha(p, l) {
-  const pl = state.players[p], lista = l === L.GRAVE ? pl.grave : l === L.REMOVED ? pl.removed : pl.extra; if (!Array.isArray(lista)) return [];
-  return lista.map((code, i) => ({ code, acts: actionMap.get(key(p, l, i)) || [] })).filter((x) => x.acts.length);
+  const ini = `${p}-${l}-`; return [...actionMap].filter(([k, a]) => k.startsWith(ini) && a.length).map(([, a]) => ({ code: a[0].code, acts: a }));
 }
 const resumoLinha = (code) => { const c = info(code); return c?.tipo === 'Monstro' ? `<small>ATK ${c.atk} / DEF ${c.def} · Nv ${c.nivel}</small>` : ''; };
 function showPile(kind, p) {
   const pl = state.players[p];
   if (kind === 'extra' && p !== state.human) { toast(`Deck Extra do oponente: ${pl.extra} carta(s)`); return; }
-  const list = (kind === 'grave' ? pl.grave : kind === 'ban' ? pl.removed : pl.extra).slice().reverse();
-  const titulo = { grave: 'Cemitério', ban: 'Banidas', extra: 'Deck Extra' }[kind];
+  const list = kind === 'deck' ? [] : (kind === 'grave' ? pl.grave : kind === 'ban' ? pl.removed : pl.extra).slice().reverse();
+  const titulo = { deck: 'Deck', grave: 'Cemitério', ban: 'Banidas', extra: 'Deck Extra' }[kind];
   const usar = acoesPilha(p, LUGAR[kind]);
   open(`<h3>${titulo} — ${who(p)}</h3>${usar.length ? `<p class="meta">Dá para usar agora:</p>${usar.map((u, i) => `<div class="usar"><button class="uC" data-livre data-lupa="${u.code}" aria-label="Ler ${esc(name(u.code))}">${cardHTML({ code: u.code, pos: 1 })}</button><div><b>${esc(name(u.code))}</b>${resumoLinha(u.code)}<div class="uB">${u.acts.map((x, j) => `<button class="btn ${j ? '' : 'pri'}" data-u="${i}-${j}">${ICO(x.label)} ${esc(x.label)}</button>`).join('')}</div></div></div>`).join('')}<p class="meta">Todas as cartas:</p>` : ''}
     <div class="pick" data-grupo data-livre>${list.map((c) => `<button data-c="${c}">${cardHTML({ code: c, pos: 1 })}<small>${esc(name(c))}</small></button>`).join('') || '<p class="meta">Vazio</p>'}</div><button class="btn" data-x style="width:100%">Fechar</button>`);
@@ -699,9 +706,12 @@ function reply(resp) { prompt = null; guardado = null; irFase = new Map(); fecha
 function setActions(btns) { $('actions').innerHTML = btns.map((b, i) => `<button class="btn ${b.pri ? 'pri' : ''}" data-b="${i}">${esc(b.label)}</button>`).join(''); $('actions').querySelectorAll('[data-b]').forEach((el) => (el.onclick = () => { const b = btns[+el.dataset.b]; b.faz ? b.faz() : reply(b.resp); })); }
 const locName = (c) => (c.controller === me() ? '' : (modo === 'local' ? who(c.controller) + ' · ' : 'Oponente · ')) + ({ [L.HAND]: 'Mão', [L.MZONE]: 'Campo', [L.SZONE]: 'Campo', [L.GRAVE]: 'Cemitério', [L.DECK]: 'Deck', [L.EXTRA]: 'Deck Extra', [L.REMOVED]: 'Banida' }[c.location] || '');
 
+// monstros com ataque direto condicional: explica na carta por que não dá agora
+let semDireto = new Map();
+const DIRETO = /attack your opponent('s Life Points)? directly|attack directly/i, NOTA_DIRETO = { 99050989: 'Ataque direto só se o oponente tiver apenas monstros virados para cima com 1600+ de ATK, sem nenhuma magia ou armadilha.' };
 function showPrompt(d) {
-  prompt = d.prompt; const p = prompt; actionMap = new Map(); irFase = new Map(); elo = p.type === M.SELECT_CHAIN ? elo : elo;
-  const add = (c, label, resp) => { const k = key(c.controller, c.location, c.sequence); if (!actionMap.has(k)) actionMap.set(k, []); actionMap.get(k).push({ label, resp }); };
+  semDireto = new Map(); prompt = d.prompt; const p = prompt; actionMap = new Map(); irFase = new Map(); elo = p.type === M.SELECT_CHAIN ? elo : elo;
+  const add = (c, label, resp) => { const k = key(c.controller, c.location, c.sequence); if (!actionMap.has(k)) actionMap.set(k, []); actionMap.get(k).push({ label, resp, code: c.code }); };
   const title = d.hint ? desc(d.hint) : '';
   switch (p.type) {
     case M.SELECT_IDLECMD: {
@@ -715,23 +725,27 @@ function showPrompt(d) {
       if (p.to_ep) irFase.set(PH.END, { type: R.SELECT_IDLECMD, action: IDLE.TO_EP, index: null });
       const b = [];
       if (p.special_summons.some((c) => c.location === L.EXTRA)) b.push({ label: '▲ Deck Extra', faz: () => showPile('extra', me()), pri: true });
+      if (p.special_summons.some((c) => c.location === L.DECK) || p.activates.some((c) => c.location === L.DECK)) b.push({ label: '▲ Do Deck', faz: () => showPile('deck', me()), pri: true });
       if (p.to_bp) b.push({ label: '⚔ Batalha', resp: { type: R.SELECT_IDLECMD, action: IDLE.TO_BP, index: null }, pri: true });
       if (p.to_ep) b.push({ label: 'Encerrar turno', resp: { type: R.SELECT_IDLECMD, action: IDLE.TO_EP, index: null } });
       setActions(b); render(); return;
     }
     case M.SELECT_BATTLECMD: {
-      p.attacks.forEach((c, i) => add(c, c.can_direct ? 'Atacar' : 'Atacar', { type: R.SELECT_BATTLECMD, action: BAT.SELECT_BATTLE, index: i }));
+      p.attacks.forEach((c, i) => add(c, c.can_direct && state.players[1 - me()].mz.some(Boolean) ? 'Atacar (pode ser direto)' : 'Atacar', { type: R.SELECT_BATTLECMD, action: BAT.SELECT_BATTLE, index: i }));
       p.chains.forEach((c, i) => add(c, 'Ativar', { type: R.SELECT_BATTLECMD, action: BAT.SELECT_CHAIN, index: i }));
       if (p.to_m2) irFase.set(PH.MAIN2, { type: R.SELECT_BATTLECMD, action: BAT.TO_M2, index: null });
       if (p.to_ep) irFase.set(PH.END, { type: R.SELECT_BATTLECMD, action: BAT.TO_EP, index: null });
       const b = [];
       if (p.to_m2) b.push({ label: 'Principal 2', resp: { type: R.SELECT_BATTLECMD, action: BAT.TO_M2, index: null }, pri: true });
       if (p.to_ep) b.push({ label: 'Encerrar turno', resp: { type: R.SELECT_BATTLECMD, action: BAT.TO_EP, index: null } });
+      semDireto = new Map(p.attacks.filter((c) => !c.can_direct && DIRETO.test(info(c.code)?.texto || '')).map((c) => [key(c.controller, c.location, c.sequence), NOTA_DIRETO[c.code] || 'Agora não dá para atacar direto: veja a condição na carta.']));
+      if (!p.to_m2 && !p.to_ep) toast('Você tem um monstro que é obrigado a atacar.');
       setActions(b); render(); return;
     }
     case M.SELECT_CHAIN: return escolhaCorrente(d, p, title);
     case M.SELECT_EFFECTYN: return yesNo(`Ativar o efeito de ${name(p.code)}?`, desc(p.description), R.SELECT_EFFECTYN, p.code);
-    case M.SELECT_YESNO: return yesNo(desc(p.description) || 'Confirmar?', '', R.SELECT_YESNO);
+    case M.SELECT_YESNO: if (Number(p.description) === 31) return choice('Como quer atacar?', [{ label: '⚔ Atacar diretamente os PV', resp: { type: R.SELECT_YESNO, yes: true } }, { label: 'Atacar um monstro', resp: { type: R.SELECT_YESNO, yes: false } }]);
+      return yesNo(desc(p.description) || 'Confirmar?', '', R.SELECT_YESNO);
     case M.SELECT_OPTION: return choice(title || 'Escolha uma opção', p.options.map((o, i) => ({ label: desc(o), resp: { type: R.SELECT_OPTION, index: i } })));
     case M.SELECT_POSITION: {
       const names = [[P.FACEUP_ATTACK, 'Ataque (face para cima)'], [P.FACEDOWN_ATTACK, 'Ataque (face para baixo)'], [P.FACEUP_DEFENSE, 'Defesa (face para cima)'], [P.FACEDOWN_DEFENSE, 'Defesa (face para baixo)']];
@@ -743,7 +757,7 @@ function showPrompt(d) {
           () => pickCards(title || 'Selecione', p.selects, p.min, p.max, (idx) => ({ type: R.SELECT_CARD, indicies: idx }), p.can_cancel ? { type: R.SELECT_CARD, indicies: null } : null));
       return pickCards(title || 'Selecione', p.selects, p.min, p.max, (idx) => ({ type: R.SELECT_CARD, indicies: idx }), p.can_cancel ? { type: R.SELECT_CARD, indicies: null } : null);
     case M.SELECT_TRIBUTE: return pickCards(title || 'Selecione os tributos', p.selects, p.min, p.max, (idx) => ({ type: R.SELECT_TRIBUTE, indicies: idx }), p.can_cancel ? { type: R.SELECT_TRIBUTE, indicies: null } : null, [], (c) => Math.max(1, (c.release_param ?? 1) & 0xffff));
-    case M.SELECT_SUM: return pickCards(`${title || 'Selecione'} (total ${p.amount})`, p.selects, 1, p.selects.length, (idx) => ({ type: R.SELECT_SUM, indicies: idx }), null, p.selects_must);
+    case M.SELECT_SUM: return pickCards(`${title || 'Escolha os materiais'}`, p.selects, 0, p.selects.length, (idx) => ({ type: R.SELECT_SUM, indicies: idx }), null, p.selects_must, null, p);
     case M.SELECT_UNSELECT_CARD: {
       const all = [...p.select_cards.map((c, i) => ({ c, i, sel: false })), ...p.unselect_cards.map((c, i) => ({ c, i: p.select_cards.length + i, sel: true }))];
       open(`<h3>${esc(title || 'Selecione')}</h3><div class="pick">${all.map((x) => `<button class="${x.sel ? 'sel' : ''}" data-i="${x.i}">${cardHTML({ code: x.c.code, pos: 1 })}<small>${esc(name(x.c.code))}<br>${esc(locName(x.c))}</small></button>`).join('')}</div>
@@ -813,16 +827,17 @@ function pickCampo(title, list, make, cancelResp, lista) {
   render();
 }
 // peso: quanto cada carta vale (tributos que contam como 2, por exemplo)
-function pickCards(title, list, min, max, make, cancelResp, must = [], peso = null) {
+function pickCards(title, list, min, max, make, cancelResp, must = [], peso = null, soma = null) {
+  const nv = (c) => { const a = c.amount & 0xffff, b = (c.amount >>> 16) & 0xffff; return b && b !== a ? `${a} ou ${b}` : a; };
   const sel = new Set(), uma = min === 1 && max === 1;
   const total = () => [...sel].reduce((a, i) => a + (peso ? peso(list[i]) : 1), 0);
   const duplos = peso ? list.filter((c) => peso(c) > 1) : [];
   // escolha de uma carta no baralho: cópias iguais aparecem juntas
   const vezes = new Map(), itens = []; list.forEach((c, i) => { const k = uma && c.code && c.location === L.DECK ? `${c.controller}-${c.code}` : `#${i}`; if (vezes.has(k)) vezes.get(k).n++; else { const x = { c, i, n: 1 }; vezes.set(k, x); itens.push(x); } });
   if (list.length > 6 && list.every((c) => c.location === L.DECK)) itens.sort((x, y) => name(x.c.code).localeCompare(name(y.c.code)));
-  open(`<h3>${esc(title)}</h3><p class="meta">Escolha ${min === max ? min : `de ${min} a ${max}`}${peso ? ' tributo(s)' : ''}. Toque para ver o que a carta faz.</p>${duplos.length ? `<p class="meta">Conta como 2 tributos: ${duplos.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}${must.length ? `<p class="meta">Obrigatórias: ${must.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}
+  open(`<h3>${esc(title)}</h3><p class="meta">${soma ? `Some Nível ${soma.amount}${soma.select_max ? ' ou mais, sem sobrar monstro' : ''}. ` : `Escolha ${min === max ? min : `de ${min} a ${max}`}${peso ? ' tributo(s)' : ''}. `}Toque para ver o que a carta faz.</p>${duplos.length ? `<p class="meta">Conta como 2 tributos: ${duplos.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}${must.length ? `<p class="meta">Obrigatórias: ${must.map((c) => esc(name(c.code))).join(', ')}</p>` : ''}
     ${itens.length > 12 ? '<input class="campo" id="pq" type="search" placeholder="Buscar pelo nome" aria-label="Buscar carta" autocomplete="off">' : ''}
-    <div class="pick">${itens.map(({ c, i, n }) => `<button data-i="${i}">${cardHTML({ code: c.code, pos: c.code ? 1 : 10 })}${n > 1 ? `<b class="ordem">×${n}</b>` : ''}<small>${esc(name(c.code))}<br>${esc(locName(c))}</small></button>`).join('')}</div>
+    <div class="pick">${itens.map(({ c, i, n }) => `<button data-i="${i}">${cardHTML({ code: c.code, pos: c.code ? 1 : 10 })}${n > 1 ? `<b class="ordem">×${n}</b>` : ''}<small>${esc(name(c.code))}<br>${soma ? `Nível ${nv(c)} · ` : ''}${esc(locName(c))}</small></button>`).join('')}</div>
     <div class="opts grudado"><div id="ficha"></div><button class="btn pri" data-ok disabled>Confirmar</button>${cancelResp ? '<button class="btn" data-c>Cancelar</button>' : ''}</div>`, true);
   const ok = panel.querySelector('[data-ok]'), bs = [...panel.querySelectorAll('[data-i]')];
   const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -831,9 +846,9 @@ function pickCards(title, list, min, max, make, cancelResp, must = [], peso = nu
     const i = +b.dataset.i, tinha = sel.has(i);
     if (uma && !peso) { sel.clear(); if (!tinha) sel.add(i); } else if (tinha) sel.delete(i); else if (peso ? total() < min : sel.size < max) sel.add(i);
     bs.forEach((x) => x.classList.toggle('sel', sel.has(+x.dataset.i))); $('ficha').innerHTML = tinha ? '' : fichaMini(list[i].code);
-    ok.disabled = peso ? total() < min : sel.size < min || sel.size > max; if (max > 1) ok.textContent = `Confirmar (${peso ? total() : sel.size})`;
+    ok.disabled = peso ? total() < min : sel.size < min || sel.size > max; if (soma) { ok.disabled = !somaValida(soma, [...sel]); ok.textContent = `Confirmar (Nível ${[...soma.selects_must, ...[...sel].map((i) => list[i])].reduce((a, c) => a + (c.amount & 0xffff), 0)} de ${soma.amount})`; } else if (max > 1) ok.textContent = `Confirmar (${peso ? total() : sel.size})`;
   }));
-  if (min === 0) ok.disabled = false;
+  if (min === 0) ok.disabled = !!soma && !somaValida(soma, []);
   ok.onclick = () => { close(); reply(make([...sel])); };
   panel.querySelector('[data-c]')?.addEventListener('click', () => { close(); reply(cancelResp); });
 }

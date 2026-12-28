@@ -115,6 +115,9 @@
 - A janela do navegador (ou do app instalado) nunca troca de endereço. `public/casca.html` mostra as partes (`public/partes/{historia,jogo,duelo,online}.html`) num quadro interno; `historia.html`, `jogo.html`, `duelo.html` e `online.html` são cópias da casca (`scripts/casca.sh`), para links e ícones antigos. **Edite as telas em `public/partes/`.**
 - Para mudar de tela use `ir('/jogo.html?tab=deck')` (`js/parte.js`); links comuns já passam por ele. Só uma parte fica viva por vez.
 - O som (`js/som-motor.js`) mora na casca, então a música não corta.
+- **Efeitos:** os scripts Lua são os oficiais do ProjectIgnis. As correções ficam em `engine-patches/` (Magia Dupla travava, Formação União nunca equipava, Espanador da Harpia sem script...) e entram pelo `scripts/ajustes_motor.py`, que também traduz as frases (`textos_pt.json`) e gera `data/fichas.json` (tokens).
+- **Quando o jogo pergunta por correntes** (`engine/worker.js`, `autoAnswer`): gatilhos próprios sempre; ação do oponente; e o que o script marca como próprio do momento (`spe_count`). Cartas de uso livre não respondem à própria jogada.
+- **Auditoria dos efeitos:** `node tools/auditoria.mjs 0 1 20 /tmp/a.json` joga cada carta em mesas sorteadas (erros, travas, efeitos que nunca acontecem); `node tools/casos.mjs` confere 59 cartas de situação específica. Rode as duas ao atualizar scripts ou o motor.
 - `js/cofre.js` lê e grava o progresso. O localStorage de alguns celulares aceita uma gravação e depois volta ao valor antigo; por isso a página única mantém a versão mais nova na memória e no IndexedDB, e ela sempre ganha da cópia velha.
 - `js/save.js` guarda o carimbo do save que a tela conhece: se outra janela gravou depois, a tela não grava por cima e se atualiza. `js/conta.js` marca o aparelho no save (`disp`) para não tratar o próprio envio como conflito.
 

@@ -13,8 +13,18 @@ const QUER_BOM = new Set([H.ATOHAND, H.SUMMON, H.SPSUMMON, H.SET, H.KEEP]);     
 const CUSTO = new Set([H.RELEASE, H.DISCARD, H.TOGRAVE, H.FMATERIAL]);             // pagar com o pior
 const DANO = new Set([H.DESTROY, H.REMOVE, H.RTOHAND, H.TODECK, H.CONTROL]);       // tirar o melhor do oponente
 
+/** A soma dos níveis escolhidos serve? (mesma conta do core: exata, ou "maior ou igual sem sobrar carta" nos rituais) */
+export function somaValida(m, idx) {
+  const cs = [...m.selects_must, ...idx.map((i) => m.selects[i])]; if (!cs.length) return false;
+  const v = cs.map((c) => [c.amount & 0xffff, (c.amount >>> 16) & 0xffff]);
+  if (m.select_max) { let soma = 0, alto = 0, menor = Infinity; for (const [a, b] of v) { const x = b && b < a ? b : a; soma += x; alto += Math.max(a, b); menor = Math.min(menor, x); } return alto >= m.amount && soma - menor < m.amount; }
+  if (idx.length < m.min || idx.length > m.max) return false;
+  const ok = (k, s) => (k === v.length ? s === m.amount : ok(k + 1, s + v[k][0]) || (v[k][1] ? ok(k + 1, s + v[k][1]) : false));
+  return ok(0, 0);
+}
 export class AI {
-  constructor({ cardReader, codesForAnnounce = [], profile = {}, random = Math.random, sim = true } = {}) {
+  constructor({ cardReader, codesForAnnounce = [], profile = {}, random = Math.random, sim = true, gatilho = () => false } = {}) {
+    this.gatilho = gatilho;
     this.read = cardReader;
     this.sim = sim;
     this.simsThisTurn = 0;
@@ -96,7 +106,7 @@ export class AI {
       const [copy, prompt] = duel.clone(); c = copy;
       if (!prompt) return this.evaluate(c, me);
       if (response) c.respond(response);
-      const helper = new AI({ cardReader: this.read, codesForAnnounce: this.announcePool, profile: this.p, random: this.rand, sim: false });
+      const helper = new AI({ cardReader: this.read, codesForAnnounce: this.announcePool, profile: this.p, random: this.rand, sim: false, gatilho: this.gatilho });
       const fase0 = c.phase, turno0 = c.turn;
       for (let i = 0; i < 400; i++) {
         const p = i === 0 && !response ? prompt : c.step();
@@ -241,7 +251,8 @@ export class AI {
   [`on${M.SELECT_BATTLECMD}`](m, duel) {
     const me = m.player;
     const opp = this.monsters(duel, 1 - me);
-    const fim = { type: R.SELECT_BATTLECMD, action: m.to_m2 ? BATTLE.TO_M2 : BATTLE.TO_EP, index: null };
+    // sem saída da batalha: há um monstro obrigado a atacar (Gorila Enfurecido e parecidos)
+    const fim = !m.to_m2 && !m.to_ep && m.attacks.length ? { type: R.SELECT_BATTLECMD, action: BATTLE.SELECT_BATTLE, index: 0 } : { type: R.SELECT_BATTLECMD, action: m.to_m2 ? BATTLE.TO_M2 : BATTLE.TO_EP, index: null };
     const ataques = m.attacks.map((a, i) => ({ a, i, atk: duel.card(a.controller, a.location, a.sequence, Q)?.attack ?? 0 }));
     // sem monstros do outro lado: ataque direto com todos
     const direto = ataques.find((x) => x.a.can_direct && opp.length === 0);
@@ -275,11 +286,15 @@ export class AI {
     if (!m.selects.length) return { type: R.SELECT_CHAIN, index: null };
     if (m.forced) return { type: R.SELECT_CHAIN, index: 0 };
     const pass = { type: R.SELECT_CHAIN, index: null };
+    // efeito de gatilho da própria carta (Serpente Sinistra, Vampiro Senhor...): usa, a não ser que a simulação mostre que piora
+    const gat = m.spe_count > 0 ? m.selects.findIndex((c) => c.location !== L.SZONE && this.gatilho(c.code)) : -1;
+    if (gat >= 0 && !(this.sim && this.thinks() && this.simsThisTurn <= Math.max(25, this.folego - 10))) return { type: R.SELECT_CHAIN, index: gat };
     if (!this.sim || this.simsThisTurn > Math.max(25, this.folego - 10) || !this.thinks()) return pass;
     this.simsThisTurn++;
     const opts = [{ response: pass }, ...m.selects.slice(0, 4).map((_, i) => ({ response: { type: R.SELECT_CHAIN, index: i } }))];
     const scores = opts.map((o) => this.simulate(duel, m.player, o.response));
     let bi = 0; scores.forEach((sc, i) => { if (sc > scores[bi]) bi = i; });
+    if (gat >= 0 && scores[gat + 1] !== undefined && scores[gat + 1] >= scores[0] - 100) return scores[bi] > scores[gat + 1] + 150 && bi > 0 ? opts[bi].response : { type: R.SELECT_CHAIN, index: gat };
     return scores[bi] > scores[0] + 150 ? opts[bi].response : pass;
   }
 
@@ -350,24 +365,11 @@ export class AI {
     return { type: R.SELECT_UNSELECT_CARD, index: order[0] };
   }
   [`on${M.SELECT_SUM}`](m) {
-    const must = m.selects_must.reduce((s, c) => s + (c.amount & 0xffff), 0);
-    const items = m.selects.map((c, i) => ({ i, a: c.amount & 0xffff, b: c.amount >> 16 }));
-    const target = m.amount - must;
-    let best = null;
-    const dfs = (k, sum, chosen) => {
-      if (best) return;
-      if (sum === target && chosen.length >= Math.max(0, m.min - m.selects_must.length)) { best = [...chosen]; return; }
-      if (k >= items.length || sum > target) return;
-      chosen.push(items[k].i); dfs(k + 1, sum + items[k].a, chosen);
-      if (items[k].b) dfs(k + 1, sum + items[k].b, chosen);
-      chosen.pop(); dfs(k + 1, sum, chosen);
-    };
-    dfs(0, 0, []);
-    if (!best) { // modo "maior ou igual" (rituais): pega os menores até passar
-      best = []; let s = 0;
-      for (const it of [...items].sort((x, y) => x.a - y.a)) { if (s >= target) break; best.push(it.i); s += it.a; }
-    }
-    return { type: R.SELECT_SUM, indicies: best };
+    // menor combinação que o core aceita (testa por quantidade de cartas)
+    const n = m.selects.length; let achou = null, passos = 0;
+    const tenta = (ini, falta, esc) => { if (achou || ++passos > 60000) return; if (!falta) { if (somaValida(m, esc)) achou = [...esc]; return; } for (let i = ini; i <= n - falta && !achou; i++) { esc.push(i); tenta(i + 1, falta - 1, esc); esc.pop(); } };
+    for (let q = 0; q <= n && !achou; q++) tenta(0, q, []);
+    return { type: R.SELECT_SUM, indicies: achou || m.selects.map((_, i) => i).slice(0, Math.max(1, m.min)) };
   }
   [`on${M.SELECT_PLACE}`](m) { return { type: R.SELECT_PLACE, places: this.places(m) }; }
   [`on${M.SELECT_DISFIELD}`](m) { return { type: R.SELECT_DISFIELD, places: this.places(m) }; }
@@ -409,7 +411,7 @@ export class AI {
     const r = this.rand;
     switch (m.type) {
       case M.SELECT_IDLECMD: return { type: R.SELECT_IDLECMD, action: m.to_ep ? IDLE.TO_EP : IDLE.TO_BP, index: null };
-      case M.SELECT_BATTLECMD: return { type: R.SELECT_BATTLECMD, action: m.to_m2 ? BATTLE.TO_M2 : BATTLE.TO_EP, index: null };
+      case M.SELECT_BATTLECMD: return !m.to_m2 && !m.to_ep && m.attacks.length ? { type: R.SELECT_BATTLECMD, action: BATTLE.SELECT_BATTLE, index: Math.floor(r() * m.attacks.length) } : { type: R.SELECT_BATTLECMD, action: m.to_m2 ? BATTLE.TO_M2 : BATTLE.TO_EP, index: null };
       case M.SELECT_CHAIN: return { type: R.SELECT_CHAIN, index: m.forced ? 0 : null };
       case M.SELECT_CARD: { const idx = m.selects.map((_, i) => i).sort(() => r() - 0.5); return { type: R.SELECT_CARD, indicies: idx.slice(0, Math.max(1, m.min)) }; }
       case M.SELECT_TRIBUTE: { const idx = m.selects.map((_, i) => i).sort(() => r() - 0.5); return { type: R.SELECT_TRIBUTE, indicies: idx.slice(0, Math.max(1, m.min)) }; }

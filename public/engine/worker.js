@@ -1,6 +1,6 @@
 // Web Worker: roda o core EDOPro + IA fora da tela, e conversa com a interface do duelo.
 // Modos: contra a IA (jogador 0 humano) ou multiplayer local (os dois humanos no mesmo aparelho).
-import createCore, { OcgMessageType as M, OcgLocation as L, OcgResponseType as R, cardMatchesOpcode } from '/engine/ocgcore/index.js';
+import createCore, { OcgMessageType as M, OcgLocation as L, OcgResponseType as R, OcgPhase, cardMatchesOpcode } from '/engine/ocgcore/index.js';
 import { Duel, makeCardReader } from '/engine/duel.mjs';
 import { AI } from '/engine/ai.mjs';
 
@@ -107,14 +107,27 @@ function fim(w, reason) {
 }
 
 const motivoPara = (p) => (motivo && motivo.por !== p ? motivo.tipo : null);
+const gatilhos = new Map();
+function gatilho(code) { if (!gatilhos.has(code)) gatilhos.set(code, /EFFECT_TYPE_TRIGGER_[OF]|EFFECT_TYPE_FLIP/.test(scriptReader(`c${code}.lua`) || '')); return gatilhos.get(code); }
+const livres = new Map(), REAGE = /SetCode\(EVENT_(?!FREE_CHAIN|PHASE|LEAVE_FIELD|ADJUST|CHAIN_SOLVE|CHAIN_END|TURN_END|PRE)[A-Z_]+/;
+function livre(code) { if (!livres.has(code)) { const s = scriptReader(`c${code}.lua`) || ''; livres.set(code, /EVENT_FREE_CHAIN/.test(s) && !REAGE.test(s)); } return livres.get(code); }
 function autoAnswer(p) {
   switch (p.type) {
     case M.SELECT_CHAIN: {
       if (p.forced) return null;
       const passar = { type: R.SELECT_CHAIN, index: null };
       const cm = online ? modos[p.player] : chainMode;
-      if (!p.selects.length || cm === 'never') return passar;
-      if (cm === 'smart' && !motivoPara(p.player)) return passar;
+      if (!p.selects.length) return passar;
+      // gatilhos das próprias cartas sempre perguntam: são efeitos delas, não respostas ao oponente
+      const gat = p.spe_count > 0 && p.selects.some((c) => gatilho(c.code) && !(c.location & L.SZONE && duel.card(c.controller, c.location, c.sequence, 2)?.position & 0xa));
+      if (cm === 'never') return gat ? null : passar;
+      if (cm === 'smart' && !gat && !motivoPara(p.player)) {
+        // sem ação do oponente: spe_count diz quantos efeitos são próprios deste momento, segundo o script da carta
+        if (!p.spe_count) return passar;
+        // cartas de uso livre (Tufão Místico, Bode Expiatório...) não respondem à minha própria jogada; na etapa de dano e nas viradas de fase do oponente, sim
+        const dano = duel.phase === OcgPhase.DAMAGE || duel.phase === OcgPhase.DAMAGE_CAL, minha = motivo?.por === p.player && !dano;
+        if (p.selects.every((c) => livre(c.code)) && !dano && (minha || duel.turnPlayer === p.player)) return passar;
+      }
       break;
     }
     case M.SELECT_PLACE: case M.SELECT_DISFIELD: case M.SORT_CHAIN: case M.SELECT_COUNTER:
@@ -137,10 +150,12 @@ function sanitize(p, quem) {
   return q;
 }
 
+let pular = 0; // só nos cenários de teste: passa os turnos até este
 function advance() {
   for (;;) {
     const p = duel.step();
     if (!p) { fim(duel.winner, duel.winReason); return; }
+    if (duel.turn < pular) { duel.respond(p.type === M.SELECT_IDLECMD ? { type: R.SELECT_IDLECMD, action: p.to_ep ? 7 : 6, index: null } : ai.fallback(p, duel)); flush(); continue; }
     if (humanos[p.player]) {
       const auto = autoAnswer(p);
       if (auto) { duel.respond(auto); continue; }
@@ -171,6 +186,7 @@ function montarCenario(c) {
     (s.sz || []).forEach(([code, pos], i) => add(code, L.SZONE, i, pos ?? 0xa));
     (s.grave || []).forEach((code) => add(code, L.GRAVE, 0, 0x1));
     (s.extra || []).forEach((code) => add(code, L.EXTRA, 0, 0x8));
+    (s.deck || []).forEach((code) => add(code, L.DECK, 0, 0xa));
     (s.ban || []).forEach((code) => add(code, L.REMOVED, 0, 0x1));
   }
 }
@@ -187,11 +203,11 @@ async function tratar(d) {
       if (d.modos) modos = troca ? [d.modos[1], d.modos[0]] : [...d.modos];
       humanos = d.modo === 'local' || online ? [true, true] : troca ? [false, true] : [true, false];
       viewer = online ? local : humanos[0] ? 0 : 1; motivo = null; ataque = null; lastHint = [null, null]; events = []; vistas = [new Set(), new Set()];
-      ai = new AI({ cardReader, codesForAnnounce: pool.map((c) => c.id), profile: d.profile || {} });
+      ai = new AI({ cardReader, codesForAnnounce: pool.map((c) => c.id), gatilho, profile: d.profile || {} });
       const decks = troca ? [d.deck1, d.deck0] : [d.deck0, d.deck1];
       const par = (v, x) => { const a = [...(v || [x, x])]; return troca ? a.reverse() : a; }; // [você, oponente] -> lados do motor
       duel = new Duel({ core, cardReader, scriptReader, decks, lp: par(d.lp, 8000), mao: par(d.mao, 5), controllers: humanos.map((h) => (h ? null : ai)), seed: d.seed, onMessage });
-      if (d.cenario) montarCenario(d.cenario);
+      pular = d.cenario?.turno || 0; if (d.cenario) montarCenario(d.cenario);
       duel.start();
       send({ type: 'started', state: snapshot(), modo: d.modo || 'ia', troca });
       if (online) paraOutro({ type: 'started', state: snapshot(1 - local), modo: 'online', troca });
