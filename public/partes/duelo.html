@@ -56,6 +56,14 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 #espera{flex:1;display:grid;place-items:center;color:var(--mut);font-weight:600}
 #ctx{position:fixed;z-index:9;display:none;flex-direction:column;gap:5px;padding:7px;border-radius:15px;background:rgba(16,20,42,.97);border:1px solid var(--gold);box-shadow:0 10px 34px #000;min-width:158px;animation:pop .14s cubic-bezier(.2,1.4,.5,1)}
 #ctx.on{display:flex}@keyframes pop{from{transform:scale(.7);opacity:0}}
+.rsm{position:relative;display:grid;gap:1px 10px;grid-template-columns:auto;text-align:left;background:none;border:0;padding:2px 24px 5px 6px;cursor:pointer;color:var(--ink);font:600 12px/1.3 var(--ti)}
+.rN{font:800 14px/1.2 var(--ti);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rA{display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums;white-space:nowrap}.rA i{font:700 10.5px var(--ti);color:var(--mut)}.rA b{font:800 16px/1.15 var(--ti);margin-right:6px}.rA .up{color:#7df0a5}.rA .dn{color:#ff8fa0}
+.rT{color:#c4ccf0}.rT em{font-style:normal;color:var(--gold)}.rE{color:#dfe5ff;font:500 12px/1.3 var(--tx,inherit);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rI{position:absolute;right:5px;top:3px;font-size:14px;color:var(--gold)}
+#ctx{padding:6px;gap:5px;min-width:0;border-color:#6b78bb}#ctx.lado2{width:236px}.acs{display:flex;gap:6px}#ctx.lado2 .acs{flex-direction:column}
+#ctx.doca{width:min(96vw,430px);animation:doca .13s}@keyframes doca{from{transform:translateY(8px);opacity:0}}.doca .rsm{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;padding:1px 26px 1px 6px}.doca .rT,.doca .rE{grid-column:1/-1}.doca .rT:has(em){grid-column:auto}.doca .rE{-webkit-line-clamp:1}
+#ctx.doca .btn{flex:1 1 0;min-width:0;justify-content:center;gap:5px;min-height:40px;padding:3px 6px;font-size:13.5px;line-height:1.1;text-align:center}#ctx.doca .btn i{width:auto}
+.doca.fina .rsm:has(.rA) .rT{display:none}.doca.fina .btn{min-height:37px}
+#hand .h.sel1{transform:translateY(-5px) scale(1.05)}
 #ctx .btn{display:flex;align-items:center;gap:9px;text-align:left;min-height:42px;padding:4px 12px;font-size:15px}#ctx .btn i{font-style:normal;width:20px;text-align:center}
 .z.atq{--k:var(--gold);box-shadow:inset 0 0 0 2px var(--gold),0 0 16px var(--gold)}
 .z.alvo{--k:var(--red);animation:alvo .8s infinite}@keyframes alvo{0%,100%{box-shadow:inset 0 0 0 3px var(--red),0 0 18px var(--red)}50%{box-shadow:inset 0 0 0 2px var(--red),0 0 2px var(--red)}}
@@ -543,6 +551,10 @@ function render() {
   $('hand').style.setProperty('--hw', `${larg}px`);
   $('hand').style.setProperty('--hm', `${n > 1 ? passo - larg - 5 : 0}px`);
   for (const [k] of fieldPick) document.querySelector(`[data-k="${k}"]`)?.classList.add('escolha');
+  if (ctxDe) { // a mesa mudou com o resumo aberto: mantém se a carta continua lá
+    const [c, l, i] = ctxDe.k.split('-').map(Number), cod = l === L.HAND ? state.players[c].hand?.[i] : (state.players[c][l === L.MZONE ? 'mz' : 'sz'][i]?.code || 0), el = document.querySelector(`[data-k="${ctxDe.k}"]`);
+    if (cod !== ctxDe.code || !el) fecharCtx(); else el.classList.add('sel1');
+  }
   desenharAtaque();
 }
 function desenharAtaque() {
@@ -571,18 +583,33 @@ document.addEventListener('click', (ev) => {
   else { z = state.players[c][l === L.MZONE ? 'mz' : 'sz'][s]; code = z?.code || 0; }
   if (!code && !actionMap.has(el.dataset.k)) return;
   const acts = actionMap.get(el.dataset.k);
-  if (acts?.length) { ev.stopPropagation(); menuCarta(el, code, z, acts); } else showDetail(code, z, []);
+  if (acts?.length) { ev.stopPropagation(); menuCarta(el, code, z, acts); } else menuCarta(el, code, z, []);
 });
 const ICO = (l) => (/^Atacar/.test(l) ? '⚔' : /^Ativar/.test(l) ? '✦' : /^Invocar/.test(l) ? '▲' : /^Baixar/.test(l) ? '▼' : /posição/.test(l) ? '↻' : '•');
-function fecharCtx() { $('ctx').classList.remove('on'); document.querySelectorAll('.sel1').forEach((e) => e.classList.remove('sel1')); }
+/** Resumo da carta: nome, ATK/DEF de agora (verde se subiu, vermelho se caiu) e o básico. Tocar nele abre a carta inteira. */
+function resumoCarta(code, z) {
+  const c = info(code); if (!c) return ''; const m = c.tipo === 'Monstro', noCampo = m && z && z.atk !== undefined && !(z.pos & P.FACEDOWN);
+  const v = (agora, base) => `<b class="${agora > base ? 'up' : agora < base ? 'dn' : ''}">${agora < 0 ? '?' : agora}</b>`, a = noCampo ? z.atk : c.atk, d = noCampo ? z.def : c.def;
+  const tipo = c.subtipos.filter((t) => t !== 'Normal').join(' '), virada = z && (z.pos & P.FACEDOWN) ? ' · virada' : '';
+  return `<button class="rsm" data-v aria-label="Ler ${esc(name(code))}"><span class="rN">${esc(name(code))}</span>${m ? `<span class="rA"><i>ATK</i>${v(a, c.atk)}<i>DEF</i>${v(d, c.def)}</span><span class="rT">Nv ${c.nivel} · ${esc(c.atributo || '')} · ${esc(c.raca || '')}${tipo ? ` · ${esc(tipo)}` : ''}${virada}</span>` : `<span class="rT"><em>${esc(c.tipo)}${c.subtipos.length ? ' ' + esc(c.subtipos.join(' ')) : ''}${virada}</em></span><span class="rE">${esc(c.texto_pt || c.texto)}</span>`}<span class="rI">ⓘ</span></button>`;
+}
+let ctxDe = null; // carta com o resumo aberto: { k, code }
+function fecharCtx() { ctxDe = null; $('ctx').classList.remove('on'); document.querySelectorAll('.sel1').forEach((e) => e.classList.remove('sel1')); }
 /** Ações da carta num balão ao lado dela: um toque na carta, um toque na ação. */
 function menuCarta(el, code, z, acts) {
   const ja = el.classList.contains('sel1'); fecharCtx(); if (ja) return;
   acts = [...acts].sort((a, b) => ORDEM(a.label) - ORDEM(b.label)); const m = $('ctx'); el.classList.add('sel1'); efeito('carta');
-  m.innerHTML = acts.map((a, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="${i}"><i>${ICO(a.label)}</i>${esc(a.label.replace(' (virado para baixo)', '').replace(' (virada para baixo)', '').replace('Invocar por Invocação-Especial', 'Invocação-Especial'))}</button>`).join('') + `<button class="btn" data-v><i>ⓘ</i>Ler carta</button>`;
-  m.classList.add('on'); const r = el.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-  m.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2))}px`; const cima = r.top - h - (el.classList.contains('h') ? 26 : 10);
-  m.style.top = `${cima > 8 ? cima : Math.min(innerHeight - h - 8, r.bottom + 10)}px`;
+  ctxDe = { k: el.dataset.k, code };
+  const curto = (t) => esc(t.replace(' (virado para baixo)', '').replace(' (virada para baixo)', '').replace('Invocar por Invocação-Especial', 'Invocação-Especial'));
+  m.innerHTML = resumoCarta(code, z) + (acts.length ? `<div class="acs">${acts.map((a, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="${i}"><i>${ICO(a.label)}</i>${curto(a.label)}</button>`).join('')}</div>` : '') + (info(code) ? '' : `<button class="btn" data-v><i>ⓘ</i>Ler carta</button>`);
+  // fica onde não cobre a mesa: ao lado do campo em tela larga; no celular, na faixa entre o campo e a mão
+  const bo = $('board').getBoundingClientRect(), lado = innerWidth - bo.right >= 250; m.className = `on ${lado ? 'lado2' : 'doca'}`; m.style.left = m.style.top = '';
+  if (lado) { const r = el.getBoundingClientRect(); m.style.left = `${bo.right + 10}px`; m.style.top = `${Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.top))}px`; }
+  else {
+    const y0 = $('s0').getBoundingClientRect().bottom, y1 = $('hand').querySelector('.h:not(.sel1) .card')?.getBoundingClientRect().top ?? $('l0').getBoundingClientRect().top;
+    if (y1 - y0 < m.offsetHeight + 4) m.classList.add('fina');
+    const h = m.offsetHeight, folga = y1 - y0 - h; m.style.top = `${folga >= 0 ? y0 + Math.min(folga / 2, folga - 4 > 0 ? folga - 4 : 0) : y1 - h - 2}px`; m.style.left = `${(innerWidth - m.offsetWidth) / 2}px`;
+  }
   m.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { fecharCtx(); reply(acts[+b.dataset.a].resp); }));
   m.querySelector('[data-v]').onclick = () => { fecharCtx(); showDetail(code, z, acts); };
 }
