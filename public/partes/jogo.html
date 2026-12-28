@@ -76,7 +76,7 @@ import { criarDeckbuilder, infoCarta } from '/js/deckbuilder.js';
 import { criarLupa, dadosCarta } from '/js/lupa.js';
 import * as C from '/js/conta.js';
 tocar('mapa');
-{ const r = await C.puxar().catch(() => false); if (r?.conflito) ir('/historia.html'); }
+{ const r = await C.puxar().catch(() => false); if (r?.conflito) ir('/historia.html?titulo=1'); }
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

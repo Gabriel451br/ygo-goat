@@ -23,7 +23,7 @@ async def main():
     await f.click('#dbCol .cc:not(.cheia):not(.nao) >> nth=1'); alvo=await f.evaluate("+document.querySelector('.cc.sel').dataset.id"); await f.click('#fxMais'); print('editado',antes,await f.inner_text('#dbStatus'),alvo)
     await pg.screenshot(path='/home/claude/w/n0.png')
     ed=await f.evaluate("JSON.parse(localStorage['ygo-goat-save-v1']).deck.main")
-    await f.click('text=Mapa'); f=await ate('historia'); await f.click('#menuTitulo button >> nth=0'); await asyncio.sleep(1); print('mapa: mantém edicao', ed==await f.evaluate("JSON.parse(localStorage['ygo-goat-save-v1']).deck.main"))
+    await f.click('text=Mapa'); f=await ate('historia'); await f.wait_for_selector('#mundo.on'); await asyncio.sleep(.6); print('mapa: mantém edicao', ed==await f.evaluate("JSON.parse(localStorage['ygo-goat-save-v1']).deck.main"))
     # duelo de verdade: que deck chega ao motor?
     await f.evaluate("ir('/duelo.html?op=lia&volta=historia')"); 
     f=await ate('duelo'); await f.evaluate("(()=>{const o=Worker.prototype.postMessage;Worker.prototype.postMessage=function(m){if(m&&m.type==='start')window.__d=m.deck0.main;return o.apply(this,arguments)}})()")

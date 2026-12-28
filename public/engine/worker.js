@@ -170,6 +170,8 @@ function montarCenario(c) {
     (s.mz || []).forEach(([code, pos], i) => add(code, L.MZONE, i, pos ?? 0x1));
     (s.sz || []).forEach(([code, pos], i) => add(code, L.SZONE, i, pos ?? 0xa));
     (s.grave || []).forEach((code) => add(code, L.GRAVE, 0, 0x1));
+    (s.extra || []).forEach((code) => add(code, L.EXTRA, 0, 0x8));
+    (s.ban || []).forEach((code) => add(code, L.REMOVED, 0, 0x1));
   }
 }
 

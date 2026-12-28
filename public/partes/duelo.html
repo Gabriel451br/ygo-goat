@@ -50,7 +50,8 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 #hand .h{flex:0 0 var(--hw,calc(var(--cw) * 1.35));position:relative;transition:transform .16s}
 #hand .h + .h{margin-left:var(--hm,0px)}#hand .card{width:100%;border-radius:6px}
 #hand .h.act{cursor:pointer}#hand .h.act .card{box-shadow:0 0 0 2px var(--gold),0 0 13px rgba(243,189,77,.75)}
-.sel1{z-index:6!important}#hand .h.sel1{transform:translateY(-16px) scale(1.07)}
+.sel1{z-index:6!important}.usar{display:flex;gap:10px;align-items:center;padding:8px;margin:0 0 8px;border:1px solid var(--gold);border-radius:12px;background:rgba(243,189,77,.08)}.usar>div{flex:1;min-width:0}.usar b,.usar small{display:block}.usar small{color:var(--mut);margin:2px 0 6px}.uC{flex:0 0 58px;width:58px;aspect-ratio:59/86;position:relative;padding:0;border:0;background:none}.uC .card{width:100%;height:100%}.uB{display:flex;flex-direction:column;gap:6px}.uB .btn{min-height:42px}.ban.act{border-color:var(--gold);color:var(--gold)}
+#hand .h.sel1{transform:translateY(-16px) scale(1.07)}
 #actions{display:flex;gap:7px;padding:4px 8px 8px;flex-wrap:wrap;min-height:58px}#actions .btn{flex:1}
 .aviso{flex:1 1 100%;text-align:center;font-weight:700;color:var(--gold);font-size:14px}
 #espera{flex:1;display:grid;place-items:center;color:var(--mut);font-weight:600}
@@ -107,8 +108,12 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 #vs .x{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font:800 84px/1 var(--ti);color:var(--gold);-webkit-text-stroke:3px #2a1804;animation:vx .5s .3s both cubic-bezier(.2,1.6,.4,1)}@keyframes vx{from{transform:translate(-50%,-50%) scale(5);opacity:0}}
 #moeda{position:fixed;inset:0;z-index:27;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(7,8,18,.93);perspective:600px}#moeda.on{display:flex}#moeda p{font:800 21px var(--ti);color:var(--gold);margin:0;text-align:center}
 .coin{width:124px;height:124px;position:relative;transform-style:preserve-3d}.coin i{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:800 19px var(--ti);backface-visibility:hidden;border:7px double #8a6420;background:radial-gradient(circle at 35% 30%,#fff0bd,#f3bd4d 55%,#9a6a18);color:#4a2f08}
-.coin .f2{transform:rotateY(180deg)}.coin.gira.cara{animation:gC 1.4s cubic-bezier(.2,.7,.3,1) forwards}.coin.gira.coroa{animation:gK 1.4s cubic-bezier(.2,.7,.3,1) forwards}
-@keyframes gC{50%{transform:rotateY(1080deg) translateY(-60px)}to{transform:rotateY(2160deg)}}@keyframes gK{50%{transform:rotateY(1080deg) translateY(-60px)}to{transform:rotateY(2340deg)}}
+.coin .f2{transform:rotateY(180deg)}#sorte{position:fixed;inset:0;z-index:27;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:radial-gradient(circle,rgba(12,14,34,.86),rgba(5,6,14,.95));padding:20px;text-align:center}#sorte.on{display:flex}
+#sorte h3{margin:0;font:700 16px var(--ti);color:#c4ccf0}#sorte p{margin:0;font:800 24px var(--ti);color:var(--gold);min-height:32px}#sorte .fila{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--s)*.42);perspective:900px;padding-top:70px}
+#sorte .coin{width:var(--s);height:var(--s)}#sorte .coin i{font-size:calc(var(--s)*.155);border-width:calc(var(--s)*.056)}
+.salto{width:var(--s);height:var(--s);transform-style:preserve-3d}.dado{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+.dado i{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:12%;box-sizing:border-box;border-radius:15%;background:linear-gradient(145deg,#fffdf4,#e4d9bd);box-shadow:inset 0 0 calc(var(--s)*.12) #a8946a;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.dado i u{width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5a2230,#1c0a12)}.dado i.n1 u{background:radial-gradient(circle at 35% 30%,#ff6a6a,#b3122c);width:115%}
 #fim{position:fixed;inset:0;z-index:23;display:none;place-items:center;overflow:hidden;background:radial-gradient(circle,rgba(8,10,24,.6),rgba(5,6,14,.95))}#fim.on{display:grid}
 #fim::before{content:'';position:absolute;width:220vmax;height:220vmax;background:repeating-conic-gradient(var(--fc) 0 8deg,transparent 8deg 20deg);opacity:.2;animation:roda 26s linear infinite}@keyframes roda{to{transform:rotate(1turn)}}
 #fim b{position:relative;font:800 clamp(50px,16vw,104px)/1 var(--ti);color:var(--fc);-webkit-text-stroke:2px #fff;text-shadow:0 7px 0 #000;animation:vf .5s cubic-bezier(.2,1.6,.4,1)}@keyframes vf{from{transform:scale(4);opacity:0}}
@@ -126,7 +131,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 <div id="ctx"></div><div id="dor"></div><div id="toast"></div>
 <div id="reveal"><div class="rv" id="rv"></div></div><div id="faixa"></div><div id="fim"><b></b></div>
 <svg id="seta" aria-hidden="true"></svg><canvas id="fx"></canvas>
-<div id="vs"></div><div id="moeda"><div class="coin"><i class="f1">CARA</i><i class="f2">COROA</i></div><p></p></div>
+<div id="vs"></div><div id="moeda"><div class="coin"><i class="f1">CARA</i><i class="f2">COROA</i></div><p></p></div><div id="sorte" aria-live="polite"></div>
 <button class="btn pri" id="verCampo">Voltar para a escolha</button>
 <div id="log"></div><div class="sheet" id="sheet"><div class="panel comlupa" id="panel"></div></div>
 <div id="passe"><h2 id="passeT"></h2><p class="meta" id="passeD">Passe o celular. O outro jogador não deve olhar.</p><button class="btn pri" id="passeOk" style="min-width:220px">Mostrar minhas cartas</button></div>
@@ -209,13 +214,38 @@ async function versus() {
   await new Promise((ok) => { const f = () => { clearTimeout(t); $('vs').onclick = null; ok(); }; const t = setTimeout(f, 2300); $('vs').onclick = f; });
   $('vs').classList.remove('on');
 }
+// moeda e dados giram por JavaScript: assim aparecem mesmo com "Reduzir movimento" ligado no celular
+function girarMoeda(el, cara, ms = 1400) {
+  const fim = 1800 + (cara ? 0 : 180), alto = -Math.min(110, el.offsetWidth);
+  return el.animate([{ transform: 'translateY(0) rotateY(0deg)', easing: 'cubic-bezier(.2,.7,.5,1)' }, { transform: `translateY(${alto}px) rotateY(${fim * 0.55}deg)`, easing: 'cubic-bezier(.5,0,.75,.9)' }, { transform: `translateY(0) rotateY(${fim}deg)`, offset: 0.86 }, { transform: `translateY(${alto * 0.1}px) rotateY(${fim}deg)`, offset: 0.93 }, { transform: `translateY(0) rotateY(${fim}deg)` }], { duration: ms, fill: 'forwards' });
+}
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 4, 7, 3, 6, 9] };
+const FACE = { 1: [0, 0], 2: [0, 90], 3: [90, 0], 4: [-90, 0], 5: [0, -90], 6: [0, 180] }; // onde fica cada face do dado (rotação X, Y)
+const dadoHTML = () => `<div class="salto"><div class="dado">${Object.keys(FACE).map((n) => `<i class="n${n}" style="transform:rotateX(${FACE[n][0]}deg) rotateY(${FACE[n][1]}deg) translateZ(calc(var(--s)/2))">${PIPS[n].map((q) => `<u style="grid-area:${Math.ceil(q / 3)}/${((q - 1) % 3) + 1}"></u>`).join('')}</i>`).join('')}</div></div>`;
+function girarDado(salto, n, ms) {
+  const [x, y] = FACE[n], vx = 720 + 360 * Math.floor(Math.random() * 2), vy = 1080 * (Math.random() < 0.5 ? -1 : 1), h = salto.offsetWidth, incl = 'rotateX(-16deg) rotateY(18deg)';
+  salto.firstElementChild.animate([{ transform: `${incl} rotateX(${-x - vx}deg) rotateY(${-y - vy}deg)` }, { transform: `${incl} rotateX(${-x}deg) rotateY(${-y}deg)` }], { duration: ms, easing: 'cubic-bezier(.15,.65,.3,1)', fill: 'forwards' });
+  salto.animate([[-2.2, 0], [0, 0.3], [-0.8, 0.48], [0, 0.64], [-0.28, 0.75], [0, 0.85], [0, 1]].map(([q, offset], i) => ({ transform: `translate(${(1 - offset) * -0.9 * h}px,${q * h}px)`, offset, easing: i % 2 ? 'ease-out' : 'ease-in' })), { duration: ms, fill: 'forwards' });
+}
+/** Mostra dados ou moedas de um efeito girando e, no fim, o resultado. Tocar depois que param segue o duelo. */
+async function mostrarSorte(tipo, res) {
+  const el = $('sorte'), dado = tipo === 'dado', n = res.length, topo = state.chain?.[state.chain.length - 1]?.code || contexto?.code;
+  el.style.setProperty('--s', `${Math.min(n > 3 ? 62 : n > 1 ? 84 : 112, (innerWidth - 60) / Math.min(n, 3) / 1.45)}px`);
+  el.innerHTML = `<h3>${topo ? esc(name(topo)) : dado ? 'Lançamento de dado' : 'Cara ou coroa'}</h3><div class="fila">${res.map(() => (dado ? dadoHTML() : '<div class="coin"><i class="f1">CARA</i><i class="f2">COROA</i></div>')).join('')}</div><p></p>`;
+  el.classList.add('on'); efeito(dado ? 'dado' : 'moeda');
+  [...el.querySelector('.fila').children].forEach((x, i) => (dado ? girarDado(x, res[i], 1350 + i * 160) : girarMoeda(x, !!res[i], 1350 + i * 160)));
+  await sleep(1400 + n * 160);
+  const caras = res.filter(Boolean).length; efeito('carta');
+  el.querySelector('p').textContent = dado ? `Saiu ${res.join(' e ')}!` : n === 1 ? (res[0] ? 'Deu cara!' : 'Deu coroa!') : `${caras} cara${caras === 1 ? '' : 's'} e ${n - caras} coroa${n - caras === 1 ? '' : 's'}`;
+  let segue = false; el.onclick = () => { segue = true; }; for (let t = 0; t < 1200 && !segue; t += 50) await sleep(50);
+  el.onclick = null; el.classList.remove('on'); el.innerHTML = '';
+}
 // cara ou coroa para decidir quem começa
 function moeda(nomes) {
   return new Promise((ok) => {
     const t = Math.random() < 0.5, el = $('moeda');
-    el.querySelector('.coin').className = 'coin gira ' + (t ? 'coroa' : 'cara');
     el.querySelector('p').textContent = 'Cara ou coroa…';
-    el.classList.add('on'); efeito('moeda');
+    el.classList.add('on'); efeito('moeda'); girarMoeda(el.querySelector('.coin'), !t);
     setTimeout(() => { el.querySelector('p').textContent = `${t ? 'Coroa' : 'Cara'}! ${t ? nomes[1] : nomes[0]} começa.`; }, 1500);
     setTimeout(() => { el.classList.remove('on'); ok(t); }, 2700);
   });
@@ -390,6 +420,8 @@ async function animar(evs, fim) {
         break;
       }
       case M.POS_CHANGE: render(); piscar(m); if (t) { toast(t); await sleep(650); } break;
+      case M.TOSS_COIN: await mostrarSorte('moeda', m.results); break;
+      case M.TOSS_DICE: await mostrarSorte('dado', m.results); break;
       case M.SWAP: render(); toast(t); await sleep(1000); break;
       default: if (m.st) render();
     }
@@ -525,9 +557,10 @@ function render() {
     const fieldK = key(p, L.SZONE, 5);
     const field = `<div class="z x ${actionMap.has(fieldK) ? 'act' : ''}" data-k="${fieldK}">${cardHTML(pl.sz[5], { own })}${pl.sz[5] ? '' : '<span class="lbl">Campo</span>'}</div>`;
     const gTop = pl.grave[pl.grave.length - 1];
-    const grave = `<div class="z x" data-pile="grave-${p}">${gTop ? cardHTML({ code: gTop, pos: 1 }) : ''}<span class="lbl">Cemitério</span>${pl.grave.length ? `<span class="cnt">${pl.grave.length}</span>` : ''}</div>`;
+    const pilha = (l) => (acoesPilha(p, l).length ? 'act' : '');
+    const grave = `<div class="z x ${pilha(L.GRAVE)}" data-pile="grave-${p}">${gTop ? cardHTML({ code: gTop, pos: 1 }) : ''}<span class="lbl">Cemitério</span>${pl.grave.length ? `<span class="cnt">${pl.grave.length}</span>` : ''}</div>`;
     const exN = own ? pl.extra.length : pl.extra;
-    const extra = `<div class="z x" data-pile="extra-${p}">${exN ? cardHTML({ code: 0, pos: 10 }) : ''}<span class="lbl">Extra</span>${exN ? `<span class="cnt">${exN}</span>` : ''}</div>`;
+    const extra = `<div class="z x ${pilha(L.EXTRA)}" data-pile="extra-${p}">${exN ? cardHTML({ code: 0, pos: 10 }) : ''}<span class="lbl">Extra</span>${exN ? `<span class="cnt">${exN}</span>` : ''}</div>`;
     const deck = `<div class="z x">${pl.deck ? cardHTML({ code: 0, pos: 10 }) : ''}<span class="lbl">Deck</span><span class="cnt">${pl.deck}</span></div>`;
     // você: monstros perto do centro; oponente: espelhado (como se estivesse sentado à sua frente)
     const html = own
@@ -537,7 +570,7 @@ function render() {
   }
   const phases = [[PH.DRAW, 'Compra'], [PH.STANDBY, 'Apoio'], [PH.MAIN1, 'Principal'], [PH.BATTLE, 'Batalha'], [PH.MAIN2, 'Princ. 2'], [PH.END, 'Fim']];
   const cur = state.phase & (PH.BATTLE_START | PH.BATTLE_STEP | PH.DAMAGE | PH.DAMAGE_CAL) ? PH.BATTLE : state.phase;
-  const ban = (p) => `<button class="ban" data-pile="ban-${p}" aria-label="Banidas de ${who(p)}">✕ ${state.players[p].removed.length}</button>`;
+  const ban = (p) => `<button class="ban ${acoesPilha(p, L.REMOVED).length ? 'act' : ''}" data-pile="ban-${p}" aria-label="Banidas de ${who(p)}">✕ ${state.players[p].removed.length}</button>`;
   $('mid').className = state.turnPlayer === me() ? '' : 'ele';
   $('mid').innerHTML = `${ban(1 - me())}<div class="phs">${phases.map(([v, n]) => `<button class="ph ${cur === v ? 'on' : ''} ${irFase.has(v) ? 'ir' : ''}" data-fase="${v}" ${irFase.has(v) ? '' : 'tabindex="-1"'}>${n}</button>`).join('')}</div>${ban(me())}`;
   $('mid').querySelectorAll('.ir').forEach((b) => (b.onclick = () => { const r = irFase.get(+b.dataset.fase); if (r) reply(r); }));
@@ -644,16 +677,26 @@ function showDetail(code, z, acts) {
   panel.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { close(); reply(acts[+b.dataset.a].resp); }));
   panel.querySelector('[data-x]').onclick = close;
 }
+const LUGAR = { grave: L.GRAVE, ban: L.REMOVED, extra: L.EXTRA };
+/** Cartas do cemitério, banidas ou Deck Extra que têm uma ação agora (ex.: XYZ-Dragon Cannon, que dispensa Polimerização). */
+function acoesPilha(p, l) {
+  const pl = state.players[p], lista = l === L.GRAVE ? pl.grave : l === L.REMOVED ? pl.removed : pl.extra; if (!Array.isArray(lista)) return [];
+  return lista.map((code, i) => ({ code, acts: actionMap.get(key(p, l, i)) || [] })).filter((x) => x.acts.length);
+}
+const resumoLinha = (code) => { const c = info(code); return c?.tipo === 'Monstro' ? `<small>ATK ${c.atk} / DEF ${c.def} · Nv ${c.nivel}</small>` : ''; };
 function showPile(kind, p) {
   const pl = state.players[p];
   if (kind === 'extra' && p !== state.human) { toast(`Deck Extra do oponente: ${pl.extra} carta(s)`); return; }
   const list = (kind === 'grave' ? pl.grave : kind === 'ban' ? pl.removed : pl.extra).slice().reverse();
   const titulo = { grave: 'Cemitério', ban: 'Banidas', extra: 'Deck Extra' }[kind];
-  open(`<h3>${titulo} — ${who(p)}</h3><div class="pick" data-grupo data-livre>${list.map((c) => `<button data-c="${c}">${cardHTML({ code: c, pos: 1 })}<small>${esc(name(c))}</small></button>`).join('') || '<p class="meta">Vazio</p>'}</div><button class="btn" data-x style="width:100%">Fechar</button>`);
+  const usar = acoesPilha(p, LUGAR[kind]);
+  open(`<h3>${titulo} — ${who(p)}</h3>${usar.length ? `<p class="meta">Dá para usar agora:</p>${usar.map((u, i) => `<div class="usar"><button class="uC" data-livre data-lupa="${u.code}" aria-label="Ler ${esc(name(u.code))}">${cardHTML({ code: u.code, pos: 1 })}</button><div><b>${esc(name(u.code))}</b>${resumoLinha(u.code)}<div class="uB">${u.acts.map((x, j) => `<button class="btn ${j ? '' : 'pri'}" data-u="${i}-${j}">${ICO(x.label)} ${esc(x.label)}</button>`).join('')}</div></div></div>`).join('')}<p class="meta">Todas as cartas:</p>` : ''}
+    <div class="pick" data-grupo data-livre>${list.map((c) => `<button data-c="${c}">${cardHTML({ code: c, pos: 1 })}<small>${esc(name(c))}</small></button>`).join('') || '<p class="meta">Vazio</p>'}</div><button class="btn" data-x style="width:100%">Fechar</button>`);
+  panel.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => { const [i, j] = b.dataset.u.split('-'); reply(usar[i].acts[j].resp); }));
   panel.querySelector('[data-x]').onclick = close;
 }
 function reply(resp) { prompt = null; guardado = null; irFase = new Map(); fecharCtx(); actionMap = new Map(); fieldPick = new Map(); $('actions').innerHTML = ''; close(); render(); worker.postMessage({ type: 'respond', response: resp }); }
-function setActions(btns) { $('actions').innerHTML = btns.map((b, i) => `<button class="btn ${b.pri ? 'pri' : ''}" data-b="${i}">${esc(b.label)}</button>`).join(''); $('actions').querySelectorAll('[data-b]').forEach((el) => (el.onclick = () => reply(btns[+el.dataset.b].resp))); }
+function setActions(btns) { $('actions').innerHTML = btns.map((b, i) => `<button class="btn ${b.pri ? 'pri' : ''}" data-b="${i}">${esc(b.label)}</button>`).join(''); $('actions').querySelectorAll('[data-b]').forEach((el) => (el.onclick = () => { const b = btns[+el.dataset.b]; b.faz ? b.faz() : reply(b.resp); })); }
 const locName = (c) => (c.controller === me() ? '' : (modo === 'local' ? who(c.controller) + ' · ' : 'Oponente · ')) + ({ [L.HAND]: 'Mão', [L.MZONE]: 'Campo', [L.SZONE]: 'Campo', [L.GRAVE]: 'Cemitério', [L.DECK]: 'Deck', [L.EXTRA]: 'Deck Extra', [L.REMOVED]: 'Banida' }[c.location] || '');
 
 function showPrompt(d) {
@@ -663,7 +706,7 @@ function showPrompt(d) {
   switch (p.type) {
     case M.SELECT_IDLECMD: {
       p.summons.forEach((c, i) => add(c, 'Invocar', { type: R.SELECT_IDLECMD, action: IDLE.SELECT_SUMMON, index: i }));
-      p.special_summons.forEach((c, i) => add(c, 'Invocar por Invocação-Especial', { type: R.SELECT_IDLECMD, action: IDLE.SELECT_SPECIAL_SUMMON, index: i }));
+      p.special_summons.forEach((c, i) => add(c, c.location === L.EXTRA ? 'Invocar sem Polimerização' : 'Invocar por Invocação-Especial', { type: R.SELECT_IDLECMD, action: IDLE.SELECT_SPECIAL_SUMMON, index: i }));
       p.pos_changes.forEach((c, i) => { const z = state.players[c.controller].mz[c.sequence]; add(c, z && z.pos & P.FACEDOWN ? 'Invocar-Virar' : 'Mudar posição', { type: R.SELECT_IDLECMD, action: IDLE.SELECT_POS_CHANGE, index: i }); });
       p.monster_sets.forEach((c, i) => add(c, 'Baixar (virado para baixo)', { type: R.SELECT_IDLECMD, action: IDLE.SELECT_MONSTER_SET, index: i }));
       p.spell_sets.forEach((c, i) => add(c, 'Baixar (virada para baixo)', { type: R.SELECT_IDLECMD, action: IDLE.SELECT_SPELL_SET, index: i }));
@@ -671,6 +714,7 @@ function showPrompt(d) {
       if (p.to_bp) irFase.set(PH.BATTLE, { type: R.SELECT_IDLECMD, action: IDLE.TO_BP, index: null });
       if (p.to_ep) irFase.set(PH.END, { type: R.SELECT_IDLECMD, action: IDLE.TO_EP, index: null });
       const b = [];
+      if (p.special_summons.some((c) => c.location === L.EXTRA)) b.push({ label: '▲ Deck Extra', faz: () => showPile('extra', me()), pri: true });
       if (p.to_bp) b.push({ label: '⚔ Batalha', resp: { type: R.SELECT_IDLECMD, action: IDLE.TO_BP, index: null }, pri: true });
       if (p.to_ep) b.push({ label: 'Encerrar turno', resp: { type: R.SELECT_IDLECMD, action: IDLE.TO_EP, index: null } });
       setActions(b); render(); return;

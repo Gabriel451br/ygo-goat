@@ -24,7 +24,7 @@ async def main():
       f=await fr('/historia'); await asyncio.sleep(.5); await f.evaluate("ir('/jogo.html?tab=deck')"); f=await fr('/jogo'); await f.wait_for_selector('.db')
       await f.click('#dbDecks'); await f.click('[data-op="0"]'); await f.fill('#nomeDeck',f'Deck v{i}'); await f.click('#odNome'); await f.evaluate("document.getElementById('sheet').classList.remove('on')")
       if i%2: await asyncio.sleep(2.6)
-      await f.evaluate("ir('/historia.html')"); f=await fr('/historia'); await f.wait_for_selector('#menuTitulo button'); await asyncio.sleep(1.2)
+      await f.evaluate("ir('/historia.html')"); f=await fr('/historia'); await f.wait_for_selector('#mundo.on,#titulo.on'); await asyncio.sleep(1.2)
       nomes.append((await f.evaluate("JSON.parse(localStorage['ygo-goat-save-v1']).deck.nome"), (await f.locator('#panel h3').first.inner_text()) if await f.locator('#sheet.on').count() else ''))
     print(nomes); await asyncio.sleep(5); f=await fr('/historia'); k=await f.evaluate("JSON.parse(localStorage['ygo-goat-conta'])"); print({x:k[x] for x in k if x!='token'})
     # segundo aparelho entra e recebe a versao final

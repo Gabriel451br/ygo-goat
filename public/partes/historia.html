@@ -1137,7 +1137,8 @@ async function posDueloBC(du, id, ganhou) {
 vigiar();
 let casca = null; try { if (parent !== self) casca = parent.YGO || null; } catch {}
 // acabou de sair de um duelo: entra direto. App aberto agora com duelo pendente: passa pelo título, que consulta a nuvem
-const voltando = save?.historia && save.historia.duelo && (!casca || casca.duelou); if (casca) casca.duelou = false;
+// e quem volta de outra tela (deck, coleção, online, duelo) cai direto no mapa, sem repetir o título
+const qsH = new URLSearchParams(location.search), voltando = save?.historia && !qsH.get('titulo') && !qsH.get('conta') && (casca ? casca.duelou || casca.dentro : save.historia.duelo); if (casca) casca.duelou = false;
 if (voltando) { H = save.historia; entrarJogo(); }
 else {
   telaTitulo();

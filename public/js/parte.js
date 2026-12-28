@@ -8,7 +8,7 @@
   var PARTES = /^\/(historia|jogo|duelo|online)(\.html)?$/, indo = false;
   /** Vai para outra parte sem sair da página. Aceita os endereços públicos (/jogo.html?tab=deck). */
   window.ir = function (url) {
-    if (indo) return; indo = true; setTimeout(function () { indo = false; }, 4000);
+    if (indo) return; indo = true; if (casca) casca.dentro = true; setTimeout(function () { indo = false; }, 4000);
     var u = new URL(url, location.origin); if (u.pathname === '/') u.pathname = '/historia.html';
     var p = u.pathname.match(PARTES); if (p) u.pathname = '/partes/' + p[1] + '.html';
     if (casca) { casca.lembrar(u.pathname + u.search); location.replace(u.href); } else location.href = u.href;

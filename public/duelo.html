@@ -18,7 +18,7 @@ else {
   const copia = await Promise.race([banco.then((b) => new Promise((ok) => { try { const r = b.transaction('c').objectStore('c').get(SAVE); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); } catch { ok(null); } })), new Promise((ok) => setTimeout(() => ok(null), 1200))]);
   if (copia) { const em = (t) => { try { return JSON.parse(t)?.salvo || 0; } catch { return 0; } }; let l = null; try { l = localStorage.getItem(SAVE); } catch {} if (em(copia) > em(l)) { cofre.mem.set(SAVE, copia); cofre.falhou = l !== null; try { localStorage.setItem(SAVE, copia); } catch {} } }
   window.YGO = {
-    som, cofre, duelou: false,
+    som, cofre, duelou: false, dentro: false,
     margens() { const s = getComputedStyle(document.getElementById('sa')); return { top: s.paddingTop, right: s.paddingRight, bottom: s.paddingBottom, left: s.paddingLeft }; },
     lembrar(u) { try { sessionStorage.setItem(K, u); } catch {} },
   };

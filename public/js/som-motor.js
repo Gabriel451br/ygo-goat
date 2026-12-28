@@ -82,6 +82,7 @@ const FX = {
   rasga: (t) => { ruido(efeitos, t, 0.34, 0.5, 1800, 'bandpass', 6500); ruido(efeitos, t + 0.3, 0.3, 0.35, 700, 'lowpass', 180); nota(efeitos, 'sine', 300, t + 0.3, 0.45, 0.16, 900); },
   suspense: (t) => { [0, 1, 6, 7].forEach((k, i) => nota(efeitos, 'triangle', hz(55 + k), t + i * 0.13, 0.5, 0.13)); },
   nivel: (t) => [0, 4, 7, 12, 7, 12, 16].forEach((k, i) => nota(efeitos, 'square', hz(67 + k), t + i * 0.08, 0.2, 0.1, null, 3500)),
+  dado: (t) => { [0, 0.16, 0.33, 0.52, 0.74, 0.98, 1.2].forEach((d, i) => { ruido(efeitos, t + d, 0.05, 0.5 - i * 0.05, 2600 - i * 180, 'bandpass', 1200); nota(efeitos, 'triangle', 330 - i * 22, t + d, 0.05, 0.22 - i * 0.02); }); },
   moeda: (t) => { nota(efeitos, 'square', 988, t, 0.07, 0.1); nota(efeitos, 'square', 1319, t + 0.07, 0.22, 0.1); },
   rara: (t) => { for (let i = 0; i < 8; i++) nota(efeitos, 'sine', hz(76 + [0, 4, 7, 11, 12, 16, 19, 24][i]), t + i * 0.05, 0.35, 0.13); },
   erro: (t) => { nota(efeitos, 'square', 180, t, 0.12, 0.12); nota(efeitos, 'square', 140, t + 0.1, 0.16, 0.12); },
