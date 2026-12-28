@@ -109,3 +109,10 @@
 
 - `CONFIRM_CARDS` e `CONFIRM_DECKTOP` abrem a lista de cartas (`mostrarCartas`). O worker guarda em `vistas` o que cada jogador já viu, para a escolha seguinte não aparecer virada.
 - `SORT_CARD` abre `ordenar`. O ocgcore-wasm escreve um byte a mais nessa resposta; `Duel.respond` compensa.
+
+## Página única
+
+- A janela do navegador (ou do app instalado) nunca troca de endereço. `public/casca.html` mostra as partes (`public/partes/{historia,jogo,duelo,online}.html`) num quadro interno; `historia.html`, `jogo.html`, `duelo.html` e `online.html` são cópias da casca (`scripts/casca.sh`), para links e ícones antigos. **Edite as telas em `public/partes/`.**
+- Para mudar de tela use `ir('/jogo.html?tab=deck')` (`js/parte.js`); links comuns já passam por ele. Só uma parte fica viva por vez.
+- O som (`js/som-motor.js`) mora na casca, então a música não corta.
+- `js/save.js` guarda o carimbo do save que a tela conhece: se outra janela gravou depois, a tela não grava por cima e se atualiza. `js/conta.js` marca o aparelho no save (`disp`) para não tratar o próprio envio como conflito.

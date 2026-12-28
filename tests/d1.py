@@ -4,7 +4,7 @@ async def main():
     b=await browser(p); pg,er=await pagina(b); await save(pg,extra={'moedas':60000}); k=0
     async def shot():
       nonlocal k; await asyncio.sleep(.35); await pg.screenshot(path=f'/home/claude/w/q{k}.png'); k+=1
-    await pg.goto(B+'/jogo.html?tab=deck'); await pg.wait_for_selector('.db'); await shot()
+    await pg.goto(B+'/partes/jogo.html?tab=deck'); await pg.wait_for_selector('.db'); await shot()
     await pg.click('#dbCol .cc >> nth=2'); await shot()
     n=await pg.inner_text('#dbStatus'); await pg.click('#fxMais') if await pg.is_enabled('#fxMais') else await pg.click('#fxMenos'); print(n,'->',await pg.inner_text('#dbStatus')); await pg.click('#dbVolta'); print('desfeito',await pg.inner_text('#dbStatus'))
     await pg.click('#bFiltro'); await shot(); await pg.click('.fpan [data-k=niv][data-v="4"]'); await pg.click('.fpan [data-k=attr][data-v=TREVAS]'); await pg.click('.fpan [data-k=todas]'); await pg.fill('[data-fx=atk][data-i="0"]','1500'); print(await pg.inner_text('#fVer')); await pg.click('#fVer'); await shot()

@@ -23,6 +23,7 @@ cp /tmp/ygo-data/eras.json public/data/eras.json
 python3 -I scripts/build_campaign.py public
 
 # 2) motor (EDOPro em WebAssembly) + IA
+bash scripts/casca.sh
 mkdir -p public/engine/ocgcore
 cp node_modules/ocgcore-wasm/dist/*.js public/engine/ocgcore/
 for f in duel ai; do sed "s#from 'ocgcore-wasm'#from '/engine/ocgcore/index.js'#" "engine-src/$f.mjs" > "public/engine/$f.mjs"; done

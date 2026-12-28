@@ -12,7 +12,7 @@ async def main():
       await bt.first.click(); await asyncio.sleep(1.6)
     async def tit(pg): return (await pg.inner_text('#panel h3')) if await pg.locator('#sheet.on').count() else None
     async def abre(cen):
-      pg,er=await pagina(b); await save(pg); await pg.goto(B+'/duelo.html?cenario='+urllib.parse.quote(json.dumps(cen))); await pg.wait_for_selector('#hand .h.act',timeout=30000); await asyncio.sleep(2.5); return pg,er
+      pg,er=await pagina(b); await save(pg); await pg.goto(B+'/partes/duelo.html?cenario='+urllib.parse.quote(json.dumps(cen))); await pg.wait_for_selector('#hand .h.act',timeout=30000); await asyncio.sleep(2.5); return pg,er
     async def acha(pg,nome):
       return await pg.evaluate("(n)=>[...document.querySelectorAll('#hand .h')].findIndex(h=>h.outerHTML.includes(n))",str(nome))
     async def nomes(pg): return [x.split('\n')[0] for x in await pg.locator('#panel .pick small').all_inner_texts()]

@@ -1,17 +1,28 @@
 // Progresso do jogador: coleção, deck, vitórias. Fica salvo no aparelho (localStorage).
-import { marcarSujo, conta } from '/js/conta.js';
+import { marcarSujo, conta, aparelho } from '/js/conta.js';
 const KEY = 'ygo-goat-save-v1';
+// "visto" = carimbo do save que esta tela conhece. Se o que está guardado tem outro carimbo, outra tela gravou depois:
+// esta não grava por cima, e se atualiza.
+let visto = null, aoVelho = () => location.reload();
+const guardado = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+export const estaVelho = () => { const g = guardado(); return visto !== null && !!g && (g.salvo || 0) !== visto; };
+/** Mantém a tela em dia quando ela volta a aparecer ou quando outra janela grava. */
+export function vigiar(f) {
+  if (f) aoVelho = f; const olha = () => { if (estaVelho()) aoVelho(); };
+  addEventListener('storage', (e) => { if (e.key === KEY) olha(); }); addEventListener('pageshow', olha); document.addEventListener('visibilitychange', () => { if (!document.hidden) olha(); });
+}
 
 export function carregar() {
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.v === 1 ? limpar(prepararDecks(s)) : null; } catch { return null; }
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); visto = s ? s.salvo || 0 : null; return s && s.v === 1 ? limpar(prepararDecks(s)) : null; } catch { return null; }
 }
 
 // saves antigos podem ter as moedas infinitas ligadas: desliga e volta o saldo para um valor de jogo
 function limpar(s) { if (s.cheats) { if (s.cheats.moedas && s.moedas > 50000) s.moedas = 5000; delete s.cheats; } return s; }
 export function salvar(s) {
-  if (s) { s.salvo = Date.now(); const c = conta(); if (c?.usuario) s.contaDe = c.usuario; }
+  if (estaVelho()) { aoVelho(); return false; }
+  if (s) { s.salvo = Math.max(Date.now(), (visto || 0) + 1); s.disp = aparelho(); const c = conta(); if (c?.usuario) s.contaDe = c.usuario; }
   if (s && s.decks && s.deck && s.decks[s.deckAtivo] !== s.deck) s.decks[s.deckAtivo] = Object.assign(s.deck, { nome: s.deck.nome || s.decks[s.deckAtivo]?.nome || `Deck ${s.deckAtivo + 1}` });
-  try { localStorage.setItem(KEY, JSON.stringify(s)); marcarSujo(); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify(s)); visto = s ? s.salvo : null; marcarSujo(); return true; } catch { return false; }
 }
 
 // Vários decks salvos: save.decks guarda todos e save.deck aponta para o que está em uso.
@@ -35,7 +46,7 @@ export function apagarDeck(s, i) {
   s.decks.splice(i, 1);
   usarDeck(s, Math.min(s.deckAtivo >= i ? Math.max(0, s.deckAtivo - 1) : s.deckAtivo, s.decks.length - 1));
 }
-export function apagar() { try { localStorage.removeItem(KEY); } catch {} }
+export function apagar() { try { localStorage.removeItem(KEY); } catch {} visto = null; }
 
 export function novoJogo(starterKey, campanha) {
   const st = campanha.starters[starterKey];

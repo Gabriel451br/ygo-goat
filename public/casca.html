@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Lendas das Eras</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0c18">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Lendas das Eras">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/img/icone-180.png"><link rel="icon" href="/img/icone-192.png">
+<style>html,body{margin:0;height:100%;background:#0a0c18;overflow:hidden;overscroll-behavior:none}#jogo{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0a0c18}#sa{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}</style></head>
+<body><div id="sa"></div><iframe id="jogo" title="Lendas das Eras" allow="autoplay; clipboard-read; clipboard-write; web-share; fullscreen"></iframe>
+<script type="module">
+// Página única do jogo: esta janela nunca muda de endereço. historia.html, jogo.html, duelo.html e online.html são cópias
+// deste arquivo (feitas por scripts/casca.sh), para qualquer link ou ícone antigo cair aqui.
+const nome = location.pathname.split('/').pop().replace('.html', ''), parte = ['jogo', 'duelo', 'online'].includes(nome) ? nome : 'historia';
+const alvo = `/partes/${parte}.html${location.search}${location.hash}`;
+if (parent !== self) location.replace(alvo); // aberta dentro dela mesma: mostra só a parte
+else {
+  const som = await import('/js/som-motor.js').catch(() => null), K = 'ygo-parte';
+  window.YGO = {
+    som,
+    margens() { const s = getComputedStyle(document.getElementById('sa')); return { top: s.paddingTop, right: s.paddingRight, bottom: s.paddingBottom, left: s.paddingLeft }; },
+    lembrar(u) { try { sessionStorage.setItem(K, u); } catch {} },
+  };
+  // recarregar volta para a mesma tela (importante no meio de um duelo online)
+  let ini = alvo; try { const v = sessionStorage.getItem(K); if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && /^\/(partes\/|index|personagens)/.test(v || '')) ini = v; } catch {}
+  YGO.lembrar(ini); document.getElementById('jogo').src = ini;
+}
+</script></body></html>

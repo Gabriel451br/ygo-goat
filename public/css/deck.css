@@ -15,8 +15,8 @@
 .fimG{grid-column:1/-1;height:1px}.vazio{grid-column:1/-1;text-align:center;padding:18px 12px;max-width:380px;margin:0 auto}.vazio p{margin:0 0 10px}
 .ruim{color:#ff9aa8}.bom{color:var(--jade)}
 /* a tela de deck ocupa tudo entre o topo e o menu */
-body.emDeck main{padding:0;max-width:none;margin:0;position:fixed;inset:0 0 calc(63px + env(safe-area-inset-bottom));overflow:hidden}
-.db{height:100%;display:grid;grid-template-rows:auto minmax(0,.85fr) auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top)}
+body.emDeck main{padding:0;max-width:none;margin:0;position:fixed;inset:0 0 calc(63px + var(--sa-bottom));overflow:hidden}
+.db{height:100%;display:grid;grid-template-rows:auto minmax(0,.85fr) auto minmax(0,1fr) auto;padding-top:var(--sa-top)}
 .db[data-vista=deck]{grid-template-rows:auto minmax(0,1fr) auto 0 auto}.db[data-vista=cartas]{grid-template-rows:auto 0 auto minmax(0,1fr) auto}
 .db[data-vista=deck] .dbCol,.db[data-vista=cartas] .dbDeck{visibility:hidden;padding-block:0}
 .dbT{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 10px 0;background:var(--bg2)}
@@ -36,7 +36,7 @@ body.emDeck main{padding:0;max-width:none;margin:0;position:fixed;inset:0 0 calc
 /* folhas */
 .fpan fieldset{border:0;padding:0;margin:16px 0 0}.fpan legend{font:700 14px var(--ti);padding:0;margin-bottom:7px}.chs{display:flex;flex-wrap:wrap;gap:7px}.chs .ch{min-height:40px;min-width:42px}
 .liga{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 0;cursor:pointer}.liga b{font:700 15px var(--ti)}.liga small{display:block;color:var(--mut);font-size:13px}.liga i{flex:none;width:46px;height:28px;border-radius:99px;background:#070917;border:1px solid var(--line);position:relative}.liga i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .15s}.liga.on i{background:var(--gold2);border-color:var(--gold)}.liga.on i::after{transform:translateX(18px);background:#fff}
-.faixa{display:flex;align-items:center;gap:8px}.fpe{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:8px;margin:18px -16px 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));background:#0c0f20;border-top:1px solid var(--line)}
+.faixa{display:flex;align-items:center;gap:8px}.fpe{position:sticky;bottom:calc(-18px - var(--sa-bottom));display:grid;grid-template-columns:auto 1fr;gap:8px;margin:18px -16px 0;padding:10px 16px calc(14px + var(--sa-bottom));background:#0c0f20;border-top:1px solid var(--line)}
 .dois{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .mds{display:grid;gap:8px;margin-top:10px}.md{display:flex;align-items:center;gap:8px;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:6px 8px 6px 6px}.md.on{border-color:var(--gold)}.mdU{flex:1;display:flex;gap:12px;align-items:center;text-align:left;background:none;border:0;padding:0;cursor:pointer}.mdC{flex:none;width:70px;height:58px;border-radius:9px;background:var(--p3) 50% 27%/150% auto no-repeat}.mdU b{font:700 16px/1.2 var(--ti);display:block}.mdU small{display:block;font-size:13px;color:var(--mut)}.mdU em{font-style:normal}.mdU .uso{color:var(--gold);font-weight:700}
 .panel h4{font:700 15px var(--ti);margin:16px 0 8px}.cx p{margin:4px 0 0;font-size:14px}.cx.erro{border-color:var(--red)}
@@ -45,5 +45,5 @@ body.emDeck main{padding:0;max-width:none;margin:0;position:fixed;inset:0 0 calc
 .lb{display:grid;grid-template-columns:112px 1fr 26px;gap:8px;align-items:center;font-size:14px;margin:5px 0}.lb b{text-align:right;font-variant-numeric:tabular-nums}
 .maoT{grid-template-columns:repeat(5,1fr)}
 /* coleção */
-.colB{position:sticky;top:0;z-index:4;background:rgba(12,16,36,.96);margin:10px -14px;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;border-bottom:1px solid var(--line)}.colB .rapidos{margin:8px -14px 0;padding:0 14px}
+.colB{position:sticky;top:0;z-index:4;background:rgba(12,16,36,.96);margin:10px -14px;padding:calc(var(--sa-top) + 8px) 14px 8px;border-bottom:1px solid var(--line)}.colB .rapidos{margin:8px -14px 0;padding:0 14px}
 .col .gc,.gcol{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}

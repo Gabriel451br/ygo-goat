@@ -9,7 +9,7 @@ async def main():
   async with async_playwright() as p:
     b=await browser(p); pg,er=await pagina(b); await save(pg,extra={'moedas':60000})
     print(await pg.evaluate("import('/js/importar.js').then(m=>[m.lerCodigo('ydke://rvTMAhLZoAI=!/WccAA==!!').main, m.lerCodigo('ydke://o6lXBQ==!!!').main, m.lerCodigo('#created by\\n#main\\n89631139\\n#extra\\n!side\\n5318639')])"))
-    await pg.goto(B+'/jogo.html?tab=deck'); await pg.click('#dbDecks'); await pg.click('#impDeck')
+    await pg.goto(B+'/partes/jogo.html?tab=deck'); await pg.click('#dbDecks'); await pg.click('#impDeck')
     for t in ['','https://ygoprodeck.com/deck/algo-123','ydke://abc','oi']:
       await pg.fill('#imCod',t); await pg.click('#imLer'); await asyncio.sleep(.1); print(repr(t),'->',await pg.inner_text('#imErro'))
     await pg.fill('#imCod',cod); await pg.click('#imLer'); await pg.wait_for_selector('#imSalva'); await asyncio.sleep(.3); print(await pg.inner_text('#panel .status')); await pg.screenshot(path='/home/claude/w/i0.png')
