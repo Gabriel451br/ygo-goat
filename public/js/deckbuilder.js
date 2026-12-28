@@ -4,14 +4,18 @@ import { valor, preco, faixaRar } from '/js/economia.js';
 import { gerarCodigo } from '/js/importar.js';
 import { setsDaLoja } from '/js/historia-dados.js';
 import { icone } from '/js/icones.js';
-import { F0, barra, painelFiltros, filtrar, grade, ordemPadrao, ehExtra, nomeDe, perfil, sinergia, norm } from '/js/filtros.js';
+import { F0, barra, painelFiltros, filtrar, quantos, grade, ordemPadrao, ehExtra, nomeDe, perfil, sinergia, norm } from '/js/filtros.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const RAPIDOS = [['posso', '', 'Posso pôr'], ['combina', '', 'Combina'], ['cat', 'Monstro', 'Monstros'], ['cat', 'Magia', 'Magias'], ['cat', 'Armadilha', 'Armadilhas'], ['cat', 'Extra', 'Fusões']];
+const RAPIDOS_DECK = [['cat', 'Monstro', 'Monstros'], ['cat', 'Magia', 'Magias'], ['cat', 'Armadilha', 'Armadilhas'], ['cat', 'Extra', 'Fusões'], ['classe', 'Efeito', 'Com efeito'], ['classe', 'Normal', 'Sem efeito']];
 export const infoCarta = (c) => (c.tipo === 'Monstro' ? `Nív. ${c.nivel} · ${c.raca} · ${c.atributo} · ${c.atk}/${c.def}` : c.tipo + (c.subtipos.length ? ' · ' + c.subtipos.join(' ') : ''));
 
 export function criarDeckbuilder({ pool, porId, racas, getSave, salvar, abrir, fechar, toast, img, ficha, faltantes, completar, importar, efeito }) {
   const $ = (id) => document.getElementById(id), carta = (id) => porId.get(id), f = F0();
+  let fD = F0(), fdAberto = false; // filtro das cartas que estão no deck
+  const fdLigado = () => quantos(fD) > 0 || fD.q.trim() !== '';
+  const doDeckFiltradas = () => filtrar(fD, [...noDeck.keys()], { porId, colecao: Object.fromEntries(noDeck), noDeck, deck: deck() });
   let vista = 'meio', sel = null, desfazer = [], doDeck = null, noDeck = new Map(), comprar = null;
   try { vista = localStorage.getItem('ygo-goat-vista') || 'meio'; } catch {}
   const deck = () => getSave().deck, tem = (id) => getSave().colecao[id] || 0, usa = (id) => noDeck.get(id) || 0, max = (id) => Math.min(carta(id).limite, tem(id));
@@ -35,19 +39,21 @@ export function criarDeckbuilder({ pool, porId, racas, getSave, salvar, abrir, f
   const selo = (id) => { const c = carta(id), t = tem(id), u = usa(id); return !t ? `<b class="q falta">🪙${precoDe(id)}</b>` : c.limite === 0 ? '<b class="q falta">Proibida</b>' : `<b class="q ${u ? 'usa' : ''}">${u}/${max(id)}</b>`; };
   const cel = (id, extra, cls = '') => `<button class="cc ${cls} ${id === sel ? 'sel' : ''}" data-id="${id}" aria-label="${esc(nomeDe(carta(id)))}"><span>${esc(nomeDe(carta(id)))}</span><img alt="" loading="lazy" decoding="async" src="${img(id)}">${extra}</button>`;
   const celCol = (id) => cel(id, `${selo(id)}${carta(id).limite < 3 && carta(id).limite > 0 ? `<i class="lim">${carta(id).limite}</i>` : ''}`, !tem(id) || carta(id).limite === 0 ? 'nao' : usa(id) >= max(id) ? 'cheia' : '');
-  const grupos = () => { const g = { Monstros: [], Magias: [], Armadilhas: [], Extra: [] }; for (const c of [...noDeck.keys()].map(carta).filter(Boolean).sort(ordemPadrao)) g[ehExtra(c) ? 'Extra' : { Monstro: 'Monstros', Magia: 'Magias', Armadilha: 'Armadilhas' }[c.tipo]].push(c.id); return g; };
+  const grupos = () => { const g = { Monstros: [], Magias: [], Armadilhas: [], Extra: [] }; for (const c of doDeckFiltradas().map(carta)) g[ehExtra(c) ? 'Extra' : { Monstro: 'Monstros', Magia: 'Magias', Armadilha: 'Armadilhas' }[c.tipo]].push(c.id); return g; };
   const soma = (ids) => ids.reduce((n, id) => n + usa(id), 0);
 
   function pintaDeck(nova) {
+    const todos = [...noDeck.keys()].map(carta).filter(Boolean), qt = (t) => todos.reduce((s, c) => s + (!ehExtra(c) && c.tipo === t ? usa(c.id) : 0), 0);
     const d = deck(), g = grupos(), n = d.main.length, erros = validar(d, getSave().colecao, porId), falta = faltantes(d).qt, w = (x) => (100 * x) / 60;
     $('dbNome').textContent = d.nome; const st = $('dbStatus'); st.className = erros.length ? 'ruim' : 'bom';
     st.textContent = n < 40 ? `${n} de 40 · ${n === 39 ? 'falta 1' : 'faltam ' + (40 - n)}` : n > 60 ? `${n} cartas · máximo 60` : falta ? `${n} cartas · ${falta === 1 ? '1 você não tem' : falta + ' você não tem'}` : erros.length ? `${n} cartas · ver problemas` : `${n} cartas · pronto para duelar`;
-    $('dbBarra').innerHTML = `<i class="mo" style="width:${w(soma(g.Monstros))}%"></i><i class="ma" style="width:${w(soma(g.Magias))}%"></i><i class="ar" style="width:${w(soma(g.Armadilhas))}%"></i><u></u>`;
+    $('dbBarra').innerHTML = `<i class="mo" style="width:${w(qt('Monstro'))}%"></i><i class="ma" style="width:${w(qt('Magia'))}%"></i><i class="ar" style="width:${w(qt('Armadilha'))}%"></i><u></u>`;
     $('dbVolta').disabled = !desfazer.length || desfazer.at(-1).d !== d;
-    const el = $('dbDeck'), y = el.scrollTop;
-    el.innerHTML = (falta ? `<button class="btn sm aviso" id="faltas">Conseguir as ${falta} cartas que faltam</button>` : '') + (Object.entries(g).filter(([, l]) => l.length).map(([t, l]) => `<h3 class="${t}">${t} <b>${soma(l)}</b></h3><div class="gc">${l.map((id) => cel(id, `${usa(id) > 1 ? `<b class="q usa">×${usa(id)}</b>` : ''}${usa(id) > tem(id) ? `<i class="fal">falta ${usa(id) - tem(id)}</i>` : ''}`, (usa(id) > tem(id) ? 'nao ' : '') + (id === nova ? 'pop' : ''))).join('')}</div>`).join('')
-      || `<div class="vazio"><p>Este deck está vazio.</p><p class="muted">Toque numa carta da coleção e depois em +, ou deixe o jogo montar uma base para você ajustar.</p><button class="btn pri" id="vzAuto">Completar automático</button></div>`);
-    el.scrollTop = y; $('faltas')?.addEventListener('click', completar); $('vzAuto')?.addEventListener('click', automatico);
+    const el = $('dbDeck'), y = el.scrollTop, mostra = Object.values(g).reduce((s, l) => s + soma(l), 0), tot = n + d.extra.length;
+    $('dbFilD').textContent = fdLigado() ? `${mostra} de ${tot} ✕` : 'Filtrar deck'; $('dbFilD').classList.toggle('on', fdLigado());
+    el.innerHTML = (fdLigado() && tot && !mostra ? `<p class="fdRes">Nenhuma carta do deck com esses filtros. <button class="lk" id="fdLimpa">Limpar</button></p>` : '') + (falta ? `<button class="btn sm aviso" id="faltas">Conseguir as ${falta} cartas que faltam</button>` : '') + (Object.entries(g).filter(([, l]) => l.length).map(([t, l]) => `<h3 class="${t}">${t} <b>${soma(l)}</b></h3><div class="gc">${l.map((id) => cel(id, `${usa(id) > 1 ? `<b class="q usa">×${usa(id)}</b>` : ''}${usa(id) > tem(id) ? `<i class="fal">falta ${usa(id) - tem(id)}</i>` : ''}`, (usa(id) > tem(id) ? 'nao ' : '') + (id === nova ? 'pop' : ''))).join('')}</div>`).join('')
+      || (tot ? '' : `<div class="vazio"><p>Este deck está vazio.</p><p class="muted">Toque numa carta da coleção e depois em +, ou deixe o jogo montar uma base para você ajustar.</p><button class="btn pri" id="vzAuto">Completar automático</button></div>`));
+    el.scrollTop = y; $('faltas')?.addEventListener('click', completar); $('vzAuto')?.addEventListener('click', automatico); $('fdLimpa')?.addEventListener('click', () => { fD = F0(); pintaBarraDeck(); pintaDeck(); });
   }
   function pintaSelos(id) {
     for (const b of document.querySelectorAll(id ? `#dbCol [data-id="${id}"]` : '#dbCol [data-id]')) { const i = +b.dataset.id, q = b.querySelector('.q'); q.outerHTML = selo(i); b.classList.toggle('cheia', tem(i) > 0 && carta(i).limite > 0 && usa(i) >= max(i)); b.classList.toggle('nao', !tem(i) || carta(i).limite === 0); }
@@ -60,6 +66,12 @@ export function criarDeckbuilder({ pool, porId, racas, getSave, salvar, abrir, f
     $('vzTodas')?.addEventListener('click', () => { f.todas = true; pintaBarra(); pintaCol(); });
   }
   function pintaBarra() { barra($('dbBusca'), f, { rapidos: RAPIDOS, mudou: pintaCol, abrirFiltros: (mudou) => painelFiltros(f, { racas, contar: () => listaAtual().length, comDeck: true, mudou, abrir, fechar }) }); }
+  /** Barra de busca e filtros das cartas do deck (separada da coleção). */
+  function pintaBarraDeck() {
+    const el = $('dbBuscaD'), ab = fdAberto || vista === 'deck'; el.hidden = !ab; $('dbFilD').hidden = ab; document.querySelector('.db').classList.toggle('filtraD', ab); if (!ab) { el.innerHTML = ''; return; }
+    const muda2 = () => { $('dbDeck').scrollTop = 0; pintaDeck(); };
+    barra(el, fD, { pre: 'd', dica: 'Buscar no deck', rapidos: RAPIDOS_DECK, mudou: muda2, fechar: vista === 'deck' ? null : () => { fdAberto = false; fD = F0(); pintaBarraDeck(); pintaDeck(); }, abrirFiltros: (mudou) => painelFiltros(fD, { racas: racas.filter((r) => [...noDeck.keys()].some((id) => carta(id)?.raca === r)), contar: () => soma(doDeckFiltradas()), comDeck: false, soMinhas: true, titulo: 'Filtrar o deck', mudou, abrir, fechar }) });
+  }
   function escolher(id) { sel = id; comprar = null; document.querySelectorAll('.db .cc.sel').forEach((b) => b.classList.remove('sel')); if (id) document.querySelectorAll(`.db .cc[data-id="${id}"]`).forEach((b) => b.classList.add('sel')); faixa(); }
   function faixa() {
     const el = $('dbFaixa'); el.hidden = !sel; if (!sel) return; const c = carta(sel), t = tem(sel), u = usa(sel), p = t < c.limite ? precoDe(sel) : 0;
@@ -86,7 +98,7 @@ export function criarDeckbuilder({ pool, porId, racas, getSave, salvar, abrir, f
 
   // ---------- meus decks ----------
   const capaDe = (d) => (d.capa && [...d.main, ...d.extra].includes(d.capa) ? d.capa : [...new Set(d.main)].map(carta).filter((c) => c?.tipo === 'Monstro').sort((a, b) => faixaRar(b) * 600 + b.atk - faixaRar(a) * 600 - a.atk)[0]?.id);
-  function trocar(i) { usarDeck(getSave(), i); salvar(); desfazer = []; escolher(null); reconta(); fechar(); tela(); }
+  function trocar(i) { usarDeck(getSave(), i); salvar(); desfazer = []; fD = F0(); fdAberto = false; escolher(null); reconta(); fechar(); tela(); }
   function meusDecks() {
     const s = getSave(), cheio = s.decks.length >= MAX_DECKS;
     abrir(`<h3>Meus decks <small class="muted">${s.decks.length} de ${MAX_DECKS}</small></h3><div class="mds">${s.decks.map((d, i) => { const e = validar(d, s.colecao, porId).length, c = capaDe(d); return `<div class="md ${i === s.deckAtivo ? 'on' : ''}"><button class="mdU" data-deck="${i}"><span class="mdC" ${c ? `style="background-image:url('${img(c)}')"` : ''}></span><span><b>${esc(d.nome)}</b><small>${d.main.length} cartas${d.extra.length ? ` + ${d.extra.length}` : ''} · <em class="${e ? 'ruim' : 'bom'}">${e ? 'incompleto' : 'pronto'}</em></small>${i === s.deckAtivo ? '<small class="uso">Em uso</small>' : ''}</span></button><button class="btn ic" data-op="${i}" aria-label="Opções de ${esc(d.nome)}">${icone('mais')}</button></div>`; }).join('')}</div>
@@ -160,12 +172,12 @@ export function criarDeckbuilder({ pool, porId, racas, getSave, salvar, abrir, f
     if (doDeck !== deck()) { desfazer = []; doDeck = deck(); } reconta();
     $('main').innerHTML = `<div class="db" data-vista="${vista}"><header class="dbT"><button class="dbN" id="dbDecks" aria-label="Meus decks"><b id="dbNome"></b><small id="dbStatus"></small></button>
         <button class="btn ic" id="dbVolta" aria-label="Desfazer">${icone('desfaz')}</button><button class="btn ic" id="dbAn" aria-label="Análise do deck">${icone('grafico')}</button><button class="btn ic" id="dbFe" aria-label="Ferramentas">${icone('mais')}</button><div class="dbB" id="dbBarra"></div></header>
-      <section class="dbDeck" id="dbDeck" aria-label="Cartas do deck"></section>
+      <div class="dbDW"><div class="dbBuscaD" id="dbBuscaD" hidden></div><section class="dbDeck" id="dbDeck" aria-label="Cartas do deck"></section><button class="ch dbFilD" id="dbFilD">Filtrar deck</button></div>
       <div class="dbM"><span id="dbConta"></span><div class="vis" role="group" aria-label="Tamanho da tela">${[['deck', 'Deck'], ['meio', 'Dividido'], ['cartas', 'Cartas']].map(([v, t]) => `<button data-vis="${v}" class="${v === vista ? 'on' : ''}">${t}</button>`).join('')}</div></div>
       <section class="dbCol" id="dbCol" aria-label="Sua coleção"><div class="dbBusca" id="dbBusca"></div><div class="gc" id="dbGrade"></div></section><footer class="dbF" id="dbFaixa" hidden></footer></div>`;
-    pintaDeck(); pintaBarra(); pintaCol(); faixa(); gestos($('dbDeck'), true); gestos($('dbCol'), false);
+    pintaDeck(); pintaBarraDeck(); pintaBarra(); pintaCol(); faixa(); $('dbFilD').onclick = () => { fdAberto = true; pintaBarraDeck(); $('dq')?.focus({ preventScroll: true }); }; gestos($('dbDeck'), true); gestos($('dbCol'), false);
     $('dbDecks').onclick = meusDecks; $('dbVolta').onclick = volta; $('dbAn').onclick = analise; $('dbFe').onclick = ferramentas;
-    document.querySelectorAll('[data-vis]').forEach((b) => (b.onclick = () => { vista = b.dataset.vis; try { localStorage.setItem('ygo-goat-vista', vista); } catch {} document.querySelector('.db').dataset.vista = vista; document.querySelectorAll('[data-vis]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    document.querySelectorAll('[data-vis]').forEach((b) => (b.onclick = () => { vista = b.dataset.vis; try { localStorage.setItem('ygo-goat-vista', vista); } catch {} document.querySelector('.db').dataset.vista = vista; if (fdLigado()) fdAberto = true; pintaBarraDeck(); pintaDeck(); document.querySelectorAll('[data-vis]').forEach((x) => x.classList.toggle('on', x === b)); }));
   }
   return { tela, meusDecks };
 }

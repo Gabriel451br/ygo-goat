@@ -85,10 +85,11 @@ function etiquetas(f, rapidos) {
 }
 
 /** Barra com busca, botão de filtros, ordem e atalhos. mudou() roda a cada alteração. */
-export function barra(el, f, { rapidos, mudou, abrirFiltros }) {
-  el.innerHTML = `<div class="bq"><label class="busca">${icone('busca')}<input type="search" id="q" placeholder="Buscar carta" value="${esc(f.q)}" aria-label="Buscar carta" autocomplete="off" enterkeyhint="search"></label>
-    <button class="btn ic" id="bFiltro" aria-label="Filtros">${icone('filtro')}<b class="num" hidden></b></button>
-    <span class="btn ic">${icone('ordem')}<select id="bOrdem" aria-label="Ordenar por">${ORDENS.map(([v, t]) => `<option value="${v}" ${v === f.ordem ? 'selected' : ''}>${t}</option>`).join('')}</select></span></div><div class="rapidos"></div>`;
+export function barra(el, f, { rapidos, mudou, abrirFiltros, pre = '', dica = 'Buscar carta', fechar = null }) {
+  el.innerHTML = `<div class="bq"><label class="busca">${icone('busca')}<input type="search" id="${pre}q" placeholder="${dica}" value="${esc(f.q)}" aria-label="${dica}" autocomplete="off" enterkeyhint="search"></label>
+    <button class="btn ic" id="${pre}bFiltro" aria-label="Filtros">${icone('filtro')}<b class="num" hidden></b></button>
+    <span class="btn ic">${icone('ordem')}<select id="${pre}bOrdem" aria-label="Ordenar por">${ORDENS.map(([v, t]) => `<option value="${v}" ${v === f.ordem ? 'selected' : ''}>${t}</option>`).join('')}</select></span>${fechar ? '<button class="btn ic" data-fb aria-label="Fechar filtro do deck">✕</button>' : ''}</div><div class="rapidos"></div>`;
+  el.querySelector('[data-fb]')?.addEventListener('click', () => fechar());
   const chips = () => {
     const n = quantos(f), b = el.querySelector('.num'); b.hidden = !n; b.textContent = n;
     const r = el.querySelector('.rapidos'), x = r.scrollLeft;
@@ -96,21 +97,21 @@ export function barra(el, f, { rapidos, mudou, abrirFiltros }) {
     r.scrollLeft = x;
   };
   el.querySelector('.rapidos').onclick = (e) => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k, v = b.dataset.v; if (k === '*') limpar(f); else if (k === 'atk' || k === 'def') f[k] = ['', '']; else alterna(f, k, /^\d+$/.test(v) ? +v : v); chips(); mudou(); };
-  let t; el.querySelector('#q').oninput = (e) => { f.q = e.target.value; clearTimeout(t); t = setTimeout(mudou, 110); };
-  el.querySelector('#q').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
-  el.querySelector('#bOrdem').onchange = (e) => { f.ordem = e.target.value; mudou(); };
-  el.querySelector('#bFiltro').onclick = () => abrirFiltros(() => { chips(); mudou(); });
+  const I = (n) => el.querySelector(`#${pre}${n}`); let t; I('q').oninput = (e) => { f.q = e.target.value; clearTimeout(t); t = setTimeout(mudou, 110); };
+  I('q').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
+  I('bOrdem').onchange = (e) => { f.ordem = e.target.value; mudou(); };
+  I('bFiltro').onclick = () => abrirFiltros(() => { chips(); mudou(); });
   chips();
 }
 
 /** Conteúdo da folha de filtros. contar() devolve quantas cartas o filtro atual mostra. */
-export function painelFiltros(f, { racas, contar, comDeck, mudou, abrir, fechar }) {
+export function painelFiltros(f, { racas, contar, comDeck, mudou, abrir, fechar, titulo = 'Filtros', soMinhas = false }) {
   const g = (t, k, vs) => `<fieldset><legend>${t}</legend><div class="chs">${vs.map((v) => { const [x, n] = Array.isArray(v) ? v : [v, v]; return `<button type="button" class="ch ${f[k].includes(x) ? 'on' : ''}" data-k="${k}" data-v="${esc(x)}" aria-pressed="${f[k].includes(x)}">${esc(n)}</button>`; }).join('')}</div></fieldset>`;
   const liga = (k, t, d) => `<button type="button" class="liga ${f[k] ? 'on' : ''}" data-k="${k}" data-v="" aria-pressed="${f[k]}"><span><b>${t}</b><small>${d}</small></span><i></i></button>`;
   const faixa = (k, n) => `<fieldset><legend>${n}</legend><div class="faixa"><input class="campo" type="number" inputmode="numeric" min="0" step="100" placeholder="mín." aria-label="${n} mínimo" data-fx="${k}" data-i="0" value="${esc(f[k][0])}"><span>até</span><input class="campo" type="number" inputmode="numeric" min="0" step="100" placeholder="máx." aria-label="${n} máximo" data-fx="${k}" data-i="1" value="${esc(f[k][1])}"></div></fieldset>`;
-  abrir(`<div class="fpan"><h3>Filtros</h3>
+  abrir(`<div class="fpan"><h3>${titulo}</h3>
     ${comDeck ? liga('posso', 'Só as que ainda posso pôr', 'Esconde o que já está no máximo no deck') + liga('combina', 'Combina com meu deck', 'Mesmo tipo de monstro, ou cartas que citam o que você usa') : ''}
-    ${liga('todas', 'Mostrar também as que não tenho', 'Veja o preço e compre direto daqui')}${liga('texto', 'Buscar também no efeito', 'A busca procura no texto da carta')}
+    ${soMinhas ? '' : liga('todas', 'Mostrar também as que não tenho', 'Veja o preço e compre direto daqui')}${liga('texto', 'Buscar também no efeito', 'A busca procura no texto da carta')}
     ${g('Tipo de carta', 'cat', [['Monstro', 'Monstro'], ['Magia', 'Magia'], ['Armadilha', 'Armadilha'], ['Extra', 'Fusão (extra)']])}
     ${g('Nível', 'niv', [1, 2, 3, 4, 5, 6, 7, 8, [9, '9+']])}${g('Atributo', 'attr', ATRIBUTOS)}${faixa('atk', 'ATK')}${faixa('def', 'DEF')}
     ${g('Tipo de monstro', 'raca', racas)}${g('Categoria do monstro', 'classe', CLASSES)}${g('Magia e armadilha', 'sub', SUBS)}
@@ -119,7 +120,7 @@ export function painelFiltros(f, { racas, contar, comDeck, mudou, abrir, fechar 
     const p = document.getElementById('panel'), conta = () => { const n = contar(); p.querySelector('#fVer').textContent = n === 1 ? 'Ver 1 carta' : `Ver ${n} cartas`; };
     p.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { const v = b.dataset.v; alterna(f, b.dataset.k, /^\d+$/.test(v) ? +v : v); const on = b.classList.toggle('on'); b.setAttribute('aria-pressed', on); conta(); mudou(); }));
     p.querySelectorAll('[data-fx]').forEach((i) => (i.oninput = () => { f[i.dataset.fx][+i.dataset.i] = i.value; conta(); mudou(); }));
-    p.querySelector('#fLimpa').onclick = () => { limpar(f); mudou(); painelFiltros(f, { racas, contar, comDeck, mudou, abrir, fechar }); };
+    p.querySelector('#fLimpa').onclick = () => { limpar(f); mudou(); painelFiltros(f, { racas, contar, comDeck, mudou, abrir, fechar, titulo, soMinhas }); };
     p.querySelector('#fVer').onclick = fechar; conta();
   });
 }
