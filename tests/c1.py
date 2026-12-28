@@ -18,7 +18,7 @@ async def main():
     # loja por nome
     await pg.click('#dock button >> text=Loja'); await pg.click('[data-lj=b]'); await pg.fill('#bq','elfa'); await asyncio.sleep(.3); await pg.screenshot(path=S+'1.png')
     await pg.click('[data-ds] >> nth=0'); b0=pg.locator('[data-bc]:not(:disabled)').first; await b0.click(); await b0.click(); await asyncio.sleep(.3); print('desejo/moedas', await pg.evaluate("(()=>{const s=JSON.parse(localStorage['ygo-goat-save-v1']);return [s.desejos,s.moedas]})()"))
-    await pg.click('[data-lj=v]'); await asyncio.sleep(.2); print(await pg.inner_text('.cx')); await pg.click('[data-lj=p]'); await pg.click('[data-p] >> nth=0'); await pg.click('#compra'); await asyncio.sleep(.2); await pg.click('#todas'); await asyncio.sleep(1.4); await pg.screenshot(path=S+'2.png'); await fecha(pg)
+    await pg.click('[data-lj=v]'); await asyncio.sleep(.2); print(await pg.inner_text('.cx')); await pg.click('[data-lj=p]'); await pg.click('[data-p] >> nth=0'); await pg.click('#compra'); await asyncio.sleep(.2); await pg.click('.bPula'); await asyncio.sleep(.8); await pg.screenshot(path=S+'2.png'); await pg.click('[data-r=loja]'); await fecha(pg)
     # conversa com Kenji -> provação
     await pg.evaluate("document.getElementById('acao').click()"); await asyncio.sleep(.5); await pg.screenshot(path=S+'3.png'); await dlg(pg); print('provacao?', await pg.inner_text('#dlgTxt'))
     await pg.click('#dlgOps button >> nth=1'); await asyncio.sleep(.2)

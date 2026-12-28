@@ -4,6 +4,7 @@
 <title>Lendas das Eras</title>
 <link rel="stylesheet" href="/css/ui.css">
 <link rel="stylesheet" href="/css/deck.css">
+<link rel="stylesheet" href="/css/cartas.css">
 <style>
 :root{--card2:var(--p2)}
 
@@ -72,6 +73,7 @@ import { icone } from '/js/icones.js';
 import { tocar, efeito } from '/js/som.js';
 import { F0, barra, painelFiltros, filtrar, grade, ordemPadrao, nomeDe } from '/js/filtros.js';
 import { criarDeckbuilder, infoCarta } from '/js/deckbuilder.js';
+import { criarLupa, dadosCarta } from '/js/lupa.js';
 import * as C from '/js/conta.js';
 tocar('mapa');
 { const r = await C.puxar().catch(() => false); if (r?.conflito) ir('/historia.html'); }
@@ -108,7 +110,7 @@ function telaInicio() {
       <div>${cardHTML(s.destaque)}</div><div><h3 style="color:${s.cor === '#1f3f7a' ? '#7fa8e6' : s.cor === '#3f7a3a' ? '#8fd18a' : '#c79be0'}">${esc(s.nome)}</h3><p class="muted" style="margin:4px 0">${esc(s.tema)}</p>
       <p class="muted" style="margin:0">40 cartas + 10 extras na coleção</p></div></button>`).join('')}</div>
     <p style="margin-top:16px"><button class="btn pri" id="comecar" style="width:100%" ${escolha ? '' : 'disabled'}>Começar com ${escolha ? esc(camp.starters[escolha].nome) : '…'}</button></p>
-    ${escolha ? `<h2>Cartas do deck</h2><div class="grid">${[...contar(camp.starters[escolha].deck.main)].map(([id, q]) => `<button data-card="${id}">${cardHTML(id, `<span class="cnt">×${q}</span>`)}<small>${esc(nome(id))}</small></button>`).join('')}</div>` : ''}`;
+    ${escolha ? `<h2>Cartas do deck</h2><div class="grid">${[...contar(camp.starters[escolha].deck.main)].map(([id, q]) => `<button data-livre data-lupa="${id}">${cardHTML(id, `<span class="cnt">×${q}</span>`)}<small>${esc(nome(id))}</small></button>`).join('')}</div>` : ''}`;
     document.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { escolha = b.dataset.st; draw(); }));
     $('comecar').onclick = () => { save = migrar(novoJogo(escolha, camp), camp); salvar(save); tab = 'duelistas'; render(); };
   };
@@ -184,7 +186,7 @@ const ordem = (a, b) => ordemPadrao(porId.get(a), porId.get(b));
 let construtor;
 function telaDeck() {
   document.body.classList.add('emDeck');
-  construtor ||= criarDeckbuilder({ pool, porId, racas: RACAS, getSave: () => save, salvar: () => salvar(save), abrir, fechar, toast, img, ficha, faltantes, completar, importar: painelImportar, efeito });
+  construtor ||= criarDeckbuilder({ pool, porId, racas: RACAS, getSave: () => save, salvar: () => salvar(save), abrir, fechar: () => { LUPA.fechar(); fechar(); }, toast, img, ficha, faltantes, completar, importar: painelImportar, efeito });
   construtor.tela();
 }
 // ---------- importar deck por código ----------
@@ -207,7 +209,7 @@ function revisar(d, texto) {
   const cs = [...contar([...d.main, ...d.extra])].sort((a, b) => ordem(a[0], b[0]));
   abrir(`<h3>Deck lido</h3><div class="status ${f.qt ? 'bad' : 'good'}"><b>Principal ${d.main.length} · Extra ${d.extra.length}</b><br>${f.qt ? `Você já tem ${d.main.length + d.extra.length - f.qt} cartas. Faltam ${f.qt}, que custam 🪙 ${f.total} no mercado (você tem 🪙 ${save.moedas || 0}).` : 'Você tem todas as cartas!'}${avisos.map((a) => `<br>${a}`).join('')}</div>
     <label class="muted">Nome do deck<input class="campo" id="imNome" maxlength="24" value="Deck importado" style="margin-top:4px"></label>
-    <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(62px,1fr))">${cs.map(([id, q]) => { const t = Math.min(q, save.colecao[id] || 0); return `<button data-card="${id}" style="${t < q ? 'opacity:.5' : ''}">${cardHTML(id, `<span class="cnt" style="${t < q ? 'color:#ff9aa8' : ''}">${t}/${q}</span>`)}<small>${esc(nome(id))}</small></button>`; }).join('')}</div>
+    <div class="grid" style="margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(62px,1fr))">${cs.map(([id, q]) => { const t = Math.min(q, save.colecao[id] || 0); return `<button data-livre data-lupa="${id}" style="${t < q ? 'opacity:.5' : ''}">${cardHTML(id, `<span class="cnt" style="${t < q ? 'color:#ff9aa8' : ''}">${t}/${q}</span>`)}<small>${esc(nome(id))}</small></button>`; }).join('')}</div>
     <div class="opts">${cheio ? `<p class="muted" style="margin:0">Você já tem ${MAX_DECKS} decks. Apague um para importar.</p>` : `<button class="btn pri" id="imSalva">${f.qt ? 'Salvar deck e conseguir as cartas depois' : 'Salvar e usar este deck'}</button>`}<button class="btn" id="imVolta">Voltar</button></div>`, () => {
     $('imVolta').onclick = () => painelImportar(texto);
     $('imSalva')?.addEventListener('click', () => { novoDeck(save, $('imNome').value.trim() || 'Deck importado', false); save.deck.main.push(...d.main); save.deck.extra.push(...d.extra); salvar(save); fechar(); telaDeck(); if (f.qt) completar(); });
@@ -218,7 +220,7 @@ function completar() {
   const f = faltantes(save.deck); if (!f.qt) { fechar(); telaDeck(); return; } const des = (save.desejos ??= []);
   abrir(`<h3>Faltam ${f.qt} cartas</h3><p class="muted" style="margin:0">🪙 ${save.moedas || 0} moedas. Dá para comprar aqui, ganhar em duelos e trocas, ou marcar ♡ para a lista de desejos (até 3).</p>
     <button class="btn pri" id="cpTudo" style="width:100%;margin:10px 0" ${(save.moedas || 0) >= f.total ? '' : 'disabled'}>Comprar tudo por 🪙 ${f.total}</button>
-    <div class="list">${f.l.map((x) => `<div class="row"><button class="btn" style="padding:0;border:0;background:none" data-card="${x.id}" aria-label="Ver ${esc(nome(x.id))}">${cardHTML(x.id)}</button><div class="nm">${esc(nome(x.id))}<small>faltam ${x.f}</small></div><div class="qty"><button class="btn" data-de="${x.id}" aria-label="Lista de desejos">${des.includes(x.id) ? '♥' : '♡'}</button><button class="btn sm" style="width:auto;padding:0 10px" data-cp="${x.id}" data-p="${x.p}" ${(save.moedas || 0) >= x.p ? '' : 'disabled'}>🪙 ${x.p}</button></div></div>`).join('')}</div>
+    <div class="list">${f.l.map((x) => `<div class="row"><button class="btn" style="padding:0;border:0;background:none" data-livre data-lupa="${x.id}" aria-label="Ver ${esc(nome(x.id))}">${cardHTML(x.id)}</button><div class="nm">${esc(nome(x.id))}<small>faltam ${x.f}</small></div><div class="qty"><button class="btn" data-de="${x.id}" aria-label="Lista de desejos">${des.includes(x.id) ? '♥' : '♡'}</button><button class="btn sm" style="width:auto;padding:0 10px" data-cp="${x.id}" data-p="${x.p}" ${(save.moedas || 0) >= x.p ? '' : 'disabled'}>🪙 ${x.p}</button></div></div>`).join('')}</div>
     <div class="opts"><button class="btn" id="cpX">Fechar</button></div>`, () => {
     const compra = (l) => { for (const x of l) { save.moedas -= x.p * x.f; save.colecao[x.id] = (save.colecao[x.id] || 0) + x.f; } salvar(save); const y = panel.scrollTop; completar(); panel.scrollTop = y; };
     $('cpX').onclick = () => { fechar(); telaDeck(); }; $('cpTudo').onclick = (e) => { if (e.target.dataset.ok) return compra(f.l); e.target.dataset.ok = '1'; e.target.textContent = `Confirmar compra de 🪙 ${f.total}`; };
@@ -233,9 +235,9 @@ function telaColecao() {
   const era1 = pool.filter((c) => c.era === '1-classico'), unicos = era1.filter((c) => save.colecao[c.id]).length;
   $('main').innerHTML = `<h1>Coleção</h1><p class="muted" style="margin:0">${total} cartas · ${minhas.length} diferentes</p>
     <div class="cx" style="margin:10px 0 0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:6px"><b>Era clássica</b><span>${unicos} de ${era1.length} (${Math.floor((100 * unicos) / era1.length)}%)</span></div><div class="barra"><i style="width:${(100 * unicos) / era1.length}%"></i></div></div>
-    <div class="colB" id="colB"></div><p class="muted" id="colN" style="margin:0 0 8px"></p><div class="gc gcol" id="g"></div>`;
+    <div class="colB" id="colB"></div><p class="muted" id="colN" style="margin:0 0 8px"></p><div class="gc gcol" id="g" data-grupo></div>`;
   const lista = () => filtrar(fCol, fCol.todas ? pool.map((c) => c.id) : minhas, { porId, colecao: save.colecao });
-  const draw = () => { const l = lista(); $('colN').textContent = l.length === 1 ? '1 carta' : `${l.length} cartas`; grade($('g'), l, (id) => { const t = save.colecao[id] || 0, c = porId.get(id); return `<button class="cc ${t ? '' : 'nao'}" data-card="${id}" aria-label="${esc(nomeDe(c))}"><span>${esc(nomeDe(c))}</span><img alt="" loading="lazy" decoding="async" src="${img(id)}">${t ? `<b class="q">×${t}</b>` : '<b class="q falta">não tenho</b>'}</button>`; }); if (!l.length) $('g').innerHTML = '<div class="vazio"><p>Nenhuma carta com esses filtros.</p></div>'; };
+  const draw = () => { const l = lista(); $('colN').textContent = l.length === 1 ? '1 carta' : `${l.length} cartas`; grade($('g'), l, (id) => { const t = save.colecao[id] || 0, c = porId.get(id); return `<button class="cc ${t ? '' : 'nao'}" data-livre data-lupa="${id}" aria-label="${esc(nomeDe(c))}"><span>${esc(nomeDe(c))}</span><img alt="" loading="lazy" decoding="async" src="${img(id)}">${t ? `<b class="q">×${t}</b>` : '<b class="q falta">não tenho</b>'}</button>`; }); if (!l.length) $('g').innerHTML = '<div class="vazio"><p>Nenhuma carta com esses filtros.</p></div>'; };
   barra($('colB'), fCol, { rapidos: [['cat', 'Monstro', 'Monstros'], ['cat', 'Magia', 'Magias'], ['cat', 'Armadilha', 'Armadilhas'], ['cat', 'Extra', 'Fusões'], ['todas', '', 'Ver as que faltam']], mudou: draw, abrirFiltros: (mudou) => painelFiltros(fCol, { racas: RACAS, contar: () => lista().length, comDeck: false, mudou, abrir, fechar }) });
   draw();
 }
@@ -261,13 +263,9 @@ function fechar() { sheet.classList.remove('on'); }
 function alertar(t) { abrir(`<p class="txt">${esc(t)}</p><div class="opts"><button class="btn pri" id="okk">Ok</button></div>`, () => ($('okk').onclick = fechar)); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) fechar(); });
 let tt; function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1900); }
-/** Ficha da carta. extra: botões a mais; voltar: o que abrir ao fechar. */
-function ficha(id, extra = '', bind, voltar) {
-  const c = porId.get(id); if (!c) return; const usam = save ? save.decks.filter((d) => d.main.includes(id) || d.extra.includes(id)).map((d) => d.nome) : [];
-  abrir(`<div class="fich"><img alt="" src="${img(id)}"><div><h3>${esc(nomeDe(c))}</h3>${c.nome_pt && c.nome_pt !== c.nome ? `<p class="muted">${esc(c.nome)}</p>` : ''}<p>${esc(infoCarta(c))}</p><p class="muted">Você tem ${save?.colecao[id] || 0} · ${['Proibida na banlist', 'Limite de 1 no deck', 'Limite de 2 no deck', 'Até 3 no deck'][c.limite]}</p></div></div>
-    <div class="cx txt">${esc(c.texto_pt || c.texto)}</div><p class="muted" style="margin:0">${esc(NOME_RAR[faixaRar(c)])} · ${esc(c.set)}${usam.length ? `<br>Nos decks: ${esc(usam.join(', '))}` : ''}</p>${extra}<div class="opts"><button class="btn" id="fecharCarta">${voltar ? 'Voltar' : 'Fechar'}</button></div>`, () => { $('fecharCarta').onclick = voltar || fechar; bind?.(); });
-}
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-card]'); if (b) ficha(+b.dataset.card); });
+const LUPA = criarLupa({ efeito, dados: (id) => { const c = porId.get(id); return c && dadosCarta(c, { img: img(id), raridade: NOME_RAR[faixaRar(c)], save }); } });
+/** Ficha da carta por cima da tela atual. extra: botões a mais. */
+function ficha(id, extra = '', bind) { LUPA.abrir([{ id, extra: extra ? { html: extra, liga: bind } : null }]); }
 
 render();
 }

@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c18"><title>Yu-Gi-Oh! GOAT · Lendas das Eras</title>
 <link rel="stylesheet" href="/css/ui.css">
+<link rel="stylesheet" href="/css/cartas.css">
 <style>
 html,body{height:100%;overflow:hidden}
 .tela{position:fixed;inset:0;display:none;flex-direction:column}.tela.on{display:flex}
@@ -60,6 +61,7 @@ html,body{height:100%;overflow:hidden}
 .veredito{border:1px solid var(--line);border-radius:12px;padding:9px 11px;margin:8px 0;font-size:14px;background:var(--p1)}.veredito.bom{border-color:var(--green)}.veredito.medio{border-color:var(--gold)}.veredito.ruim{border-color:var(--red)}
 .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:8px}.mini span{position:relative;display:block;aspect-ratio:59/86;border-radius:4px;background:var(--p2) center/cover}.mini span.tem{opacity:.4}.mini span b{position:absolute;left:0;right:0;bottom:0;font-size:9px;text-align:center;background:rgba(7,9,23,.85);color:var(--gold)}
 .seg2{display:flex;gap:6px;margin-top:8px}.seg2 .btn{flex:1;min-height:38px;font-size:14px}
+.dlgC{width:min(190px,46vw);box-shadow:0 0 0 2px var(--gold),0 0 40px rgba(243,189,77,.5)}.alvoT{position:relative;cursor:zoom-in;margin:0 0 10px}.alvoT b,.alvoT span{display:block}.alvoT p{margin:5px 0 0;font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.alvoT i{font:700 12.5px var(--ti);color:var(--gold)}
 .cartas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.carta{transition:transform .35s}
 .carta.virada{background:#160b06 url(/img/verso.webp) center/100% 100%;cursor:pointer}
 .carta.abre{animation:abre .4s}@keyframes abre{from{transform:rotateY(90deg) scale(1.12)}}.carta.brilho{box-shadow:0 0 0 2px var(--gold),0 0 22px var(--gold)}
@@ -99,6 +101,8 @@ import * as C from '/js/conta.js';
 import { carregarGente, desenhar, spriteURL, bustoURL } from '/js/gente.js';
 import { OPCOES, CORES, VISUAL0, visualNovo, sortearVisual, folha } from '/js/boneco.js';
 import { tocar, efeito, som, ajustarSom } from '/js/som.js';
+import { criarLupa, dadosCarta } from '/js/lupa.js';
+import { abrirBooster } from '/js/booster.js';
 import { icone } from '/js/icones.js';
 import { estiloRetrato } from '/js/retratos.js';
 import { TELAS, NPCS, FALAS, FALAS_BC, DUELISTAS, NOMES, ILHA, CIDADE_BC, PRELIMINARES, LOCALIZADORAS, FINAIS, PACOTES, ESPACO_PADRAO, ESTRELAS_CASTELO, vitoriasRua, MISSOES, PORTOES, PROVAS, NOMES_GEN } from '/js/historia-dados.js';
@@ -159,7 +163,7 @@ function falar(linhas, fundo) {
     const mostra = () => {
       const l = linhas[i]; const nome = l.q === 'eu' ? H.nome : l.q ? NOMES[l.q] || l.q : '';
       $('dlgNome').style.display = nome ? '' : 'none'; $('dlgNome').textContent = nome;
-      poeRet(l.q ? retrato(l.q, l.e, Math.min(190, innerWidth * 0.46)) : ''); $('dlgRet').style.bottom = '';
+      poeRet(l.q ? retrato(l.q, l.e, Math.min(190, innerWidth * 0.46)) : l.carta ? `<div class="carta dlgC" data-livre data-lupa="${l.carta}" style="background-image:url('${imgCarta(l.carta)}')"></div>` : ''); $('dlgRet').style.bottom = '';
       $('dlgOps').innerHTML = ''; $('dlgSeta').style.display = '';
       const txt = $('dlgTxt'); txt.textContent = ''; cheio = false; let k = 0;
       clearInterval(timer);
@@ -430,13 +434,15 @@ async function examinar(o) {
     else {
       H.flags['i_' + o.id] = true;
       if (o.item.moedas) { save.moedas = (save.moedas || 0) + o.item.moedas; linhas.push({ t: `Você encontrou ${o.item.moedas} moedas!` }); }
-      if (o.item.carta) { const id = porNome.get(o.item.carta); if (id) { adicionar(save, [id]); linhas.push({ t: `Você encontrou a carta ${nomeCarta(id)}!` }); } }
+      if (o.item.carta) { const id = porNome.get(o.item.carta); if (id) { adicionar(save, [id]); linhas.push({ t: `Você encontrou a carta ${nomeCarta(id)}! Toque nela para ler.`, carta: id }); } }
     }
   }
   persistir(); hud();
   await falar(linhas); fecharDlg();
   if (o.flag) avisarMissoes();
 }
+/** Nome de carta que abre a lupa. */
+const linkCarta = (id) => (porId.has(id) ? `<span class="lk" role="button" data-livre data-lupa="${id}">${esc(nomeCarta(id))}</span>` : '?');
 const nomeCarta = (id) => { const c = porId.get(id); return c ? c.nome_pt || c.nome : '?'; };
 // direcional: arrastar no círculo (ou setas/WASD no teclado) anda livre; tocar no chão continua valendo
 const dirv = { x: 0, y: 0 }, teclas = new Set();
@@ -567,7 +573,7 @@ function avisarMissoes() {
 async function darPremio(m, fundo) {
   const pr = m.premio, linhas = [];
   if (pr.moedas) { save.moedas = (save.moedas || 0) + pr.moedas; linhas.push({ t: `Você recebeu ${pr.moedas} moedas.` }); }
-  for (const nome of pr.cartas || []) { const id = porNome.get(nome); if (id) { adicionar(save, [id]); linhas.push({ t: `Você recebeu a carta ${nomeCarta(id)}!` }); } }
+  for (const nome of pr.cartas || []) { const id = porNome.get(nome); if (id) { adicionar(save, [id]); linhas.push({ t: `Você recebeu a carta ${nomeCarta(id)}! Toque nela para ler.`, carta: id }); } }
   if (pr.arquetipo) {
     const kit = desbloquear(save, camp, pr.arquetipo), a = camp.arquetipos[pr.arquetipo];
     if (kit) linhas.push({ t: `Novo deck especial liberado: ${a.icone} ${a.nome}! Você recebeu o deck estrutural com ${kit.length} cartas.` }, { t: 'Ele já está nos seus decks. Em Duelista, deixe-o ativo: cada duelo dá maestria, e cada nível de maestria traz uma carta melhor para ele.' });
@@ -703,7 +709,8 @@ async function falarVovo() {
 }
 function escolherStarter() {
   sheet.dataset.lock = '1';
-  abrir(`<h3>Escolha seu deck inicial</h3><p class="muted">40 cartas no deck e mais 10 na coleção.</p><div class="starters">${Object.entries(camp.starters).map(([k, s]) => `<button class="st" data-st="${k}"><div class="carta" style="background-image:url('${imgCarta(s.destaque)}')"></div><div><b>${esc(s.nome)}</b><br><span class="muted">${esc(s.tema)}</span></div></button>`).join('')}</div>`, () => {
+  abrir(`<h3>Escolha seu deck inicial</h3><p class="muted">40 cartas no deck e mais 10 na coleção.</p><div class="starters">${Object.entries(camp.starters).map(([k, s]) => `<div><button class="st" data-st="${k}" style="width:100%"><div class="carta" style="background-image:url('${imgCarta(s.destaque)}')"></div><div><b>${esc(s.nome)}</b><br><span class="muted">${esc(s.tema)}</span></div></button><button class="btn sm" data-vst="${k}" style="width:100%;margin-top:6px">Ver as cartas</button></div>`).join('')}</div>`, () => {
+    panel.querySelectorAll('[data-vst]').forEach((b) => (b.onclick = () => { const s = camp.starters[b.dataset.vst], q = new Map(); for (const id of [s.destaque, ...s.deck.main, ...s.deck.extra]) q.set(id, (q.get(id) || 0) + 1); q.set(s.destaque, q.get(s.destaque) - 1); LUPA.abrir([...q].map(([id, n]) => ({ id, nota: n ? `×${n} no deck` : '' }))); }));
     panel.querySelectorAll('[data-st]').forEach((b) => (b.onclick = async () => {
       const k = b.dataset.st;
       save = migrar(novoJogo(k, camp), camp); save.moedas = 300; H.flags.starter = true; H.flags.lojaVista = true;
@@ -739,7 +746,7 @@ function lojaBusca() {
     const lista = () => {
       const q = semAcento(busca.trim()), des = save.desejos || [];
       const r = q.length < 2 ? des.map((id) => porId.get(id)).filter(Boolean) : pool.filter((c) => c.limite > 0 && semAcento(`${c.nome} ${c.nome_pt || ''}`).includes(q)).sort((a, b) => semAcento(a.nome_pt || a.nome).indexOf(q) - semAcento(b.nome_pt || b.nome).indexOf(q)).slice(0, 30);
-      $('bl').innerHTML = r.map((c) => { const p = E.preco(c, ab), t = save.colecao[c.id] || 0, cheio = t >= 3 || t >= Math.max(1, c.limite); return `<div class="linhaC"><div class="carta" style="background-image:url('${imgCarta(c.id)}')"></div><div>${esc(c.nome_pt || c.nome)}<small>${E.NOME_RAR[E.faixaRar(c)]}${c.limite < 3 ? ` · limite ${c.limite}` : ''} · você tem ${t}${ab.has(c.set) ? '' : ' · importada'}</small></div><div style="display:flex;gap:6px"><button class="btn sm" data-ds="${c.id}" aria-label="Lista de desejos">${des.includes(c.id) ? '♥' : '♡'}</button><button class="btn sm pri" data-bc="${c.id}" ${cheio || save.moedas < p ? 'disabled' : ''}>${cheio ? 'Máx.' : `🪙 ${p}`}</button></div></div>`; }).join('') || `<p class="muted">${q.length < 2 ? 'Digite pelo menos 2 letras.' : 'Nenhuma carta com esse nome no formato GOAT.'}</p>`;
+      $('bl').innerHTML = r.map((c) => { const p = E.preco(c, ab), t = save.colecao[c.id] || 0, cheio = t >= 3 || t >= Math.max(1, c.limite); return `<div class="linhaC comlupa"><div class="carta" data-livre data-lupa="${c.id}" style="background-image:url('${imgCarta(c.id)}')"></div><div>${esc(c.nome_pt || c.nome)}<small>${E.NOME_RAR[E.faixaRar(c)]}${c.limite < 3 ? ` · limite ${c.limite}` : ''} · você tem ${t}${ab.has(c.set) ? '' : ' · importada'}</small></div><div style="display:flex;gap:6px"><button class="btn sm" data-ds="${c.id}" aria-label="Lista de desejos">${des.includes(c.id) ? '♥' : '♡'}</button><button class="btn sm pri" data-bc="${c.id}" ${cheio || save.moedas < p ? 'disabled' : ''}>${cheio ? 'Máx.' : `🪙 ${p}`}</button></div></div>`; }).join('') || `<p class="muted">${q.length < 2 ? 'Digite pelo menos 2 letras.' : 'Nenhuma carta com esse nome no formato GOAT.'}</p>`;
       $('bl').querySelectorAll('[data-ds]').forEach((b) => (b.onclick = () => { const id = +b.dataset.ds, i = des.indexOf(id); if (i >= 0) des.splice(i, 1); else if (des.length >= 3) { toast('A lista de desejos cabe 3 cartas.'); return; } else des.push(id); save.desejos = des; persistir(); lista(); }));
       $('bl').querySelectorAll('[data-bc]').forEach((b) => (b.onclick = () => { const c = porId.get(+b.dataset.bc), p = E.preco(c, ab); if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmar'; return; } if (save.moedas < p) return; save.moedas -= p; adicionar(save, [c.id]); persistir(); hudTudo(); efeito('moeda'); toast(`${c.nome_pt || c.nome} é sua!`); panel.querySelector('p.muted').textContent = `🪙 ${save.moedas} moedas`; lista(); }));
     };
@@ -749,14 +756,16 @@ function lojaBusca() {
 function lojaVenda() {
   const rep = E.repetidas(save, porId), tot = rep.reduce((a, [id, n]) => a + n * E.venda(porId.get(id)), 0), qt = rep.reduce((a, [, n]) => a + n, 0);
   abrir(`${abasLoja('v')}<div class="cx"><b>${qt} cartas sobrando</b><br><span class="muted">Só entram aqui cópias além do que a banlist deixa usar e fora dos seus decks. Nenhuma carta útil é vendida.</span><button class="btn pri" id="vTudo" style="width:100%;margin-top:9px" ${qt ? '' : 'disabled'}>Vender tudo por 🪙 ${tot}</button></div>
-    ${rep.slice(0, 80).map(([id, n]) => { const c = porId.get(id); return `<div class="linhaC"><div class="carta" style="background-image:url('${imgCarta(id)}')"></div><div>${esc(c.nome_pt || c.nome)}<small>${n} sobrando</small></div><button class="btn sm" data-vd="${id}" data-n="${n}">🪙 ${n * E.venda(c)}</button></div>`; }).join('')}<button class="btn" id="sairLoja" style="width:100%;margin-top:10px">Fechar</button>`, () => {
+    ${rep.slice(0, 80).map(([id, n]) => { const c = porId.get(id); return `<div class="linhaC comlupa"><div class="carta" data-livre data-lupa="${id}" style="background-image:url('${imgCarta(id)}')"></div><div>${esc(c.nome_pt || c.nome)}<small>${n} sobrando</small></div><button class="btn sm" data-vd="${id}" data-n="${n}">🪙 ${n * E.venda(c)}</button></div>`; }).join('')}<button class="btn" id="sairLoja" style="width:100%;margin-top:10px">Fechar</button>`, () => {
     ligaAbas(); $('sairLoja').onclick = fechar; const vende = (l) => { let m = 0; for (const [id, n] of l) { E.tirar(save, id, n); m += n * E.venda(porId.get(id)); } save.moedas += m; persistir(); hudTudo(); efeito('moeda'); toast(`+${m} moedas`); lojaVenda(); };
     $('vTudo').onclick = () => vende(rep); panel.querySelectorAll('[data-vd]').forEach((b) => (b.onclick = () => vende([[+b.dataset.vd, +b.dataset.n]])));
   });
 }
+const LUPA = criarLupa({ efeito, dados: (id) => { const c = porId.get(id); return c && dadosCarta(c, { img: imgCarta(id), raridade: RAR_NOME[c.raridade] || 'Comum', save }); } });
 const hudTudo = () => { if (H.cap >= 2) { $('moedas2').textContent = `🪙 ${save.moedas}`; aneis(); } else hud(); };
 
 /* ---------- trocas ---------- */
+const linhaCarta = (c) => (c.tipo === 'Monstro' ? `Nível ${c.nivel} · ${c.raca} · ${c.atributo} · ${c.atk}/${c.def}` : c.tipo + (c.subtipos.length ? ' ' + c.subtipos.join(' ') : ''));
 let dropsDona = null;
 function painelTroca(npc) {
   if (npc === 'dona') { const ab = setsAbertos(); dropsDona = pool.filter((c) => c.limite > 0 && ab.has(c.set)).map((c) => [c.id, 1]); }
@@ -765,10 +774,11 @@ function painelTroca(npc) {
   const draw = () => {
     const meta = alvoT ? E.valor(porId.get(alvoT.id)) : 0, dei = minhas.reduce((a, id) => a + E.valorTroca(porId.get(id)), 0), ok = alvoT && dei >= meta, y = panel.querySelector('.esc')?.scrollTop || 0;
     abrir(`<h3>Trocar com ${esc(nomeN)}</h3><p class="muted" style="margin:0">Escolha a carta que você quer e ofereça as suas. As ofertas mudam a cada 6 horas${npc === 'dona' ? '' : ' e a cada vitória contra este duelista'}.</p>
-      <div class="of">${ofs.map((o, i) => { const c = porId.get(o.id); return `<button data-of="${i}" class="${alvoT === o ? 'on' : ''}" ${o.feita ? 'disabled' : ''}><div class="carta" style="background-image:url('${imgCarta(o.id)}')"></div><div style="margin-top:5px">${esc(c.nome_pt || c.nome)}</div><span class="muted" style="font-size:11px">${o.feita ? 'Trocada' : `${E.NOME_RAR[E.faixaRar(c)]} · tem ${save.colecao[o.id] || 0}`}</span></button>`; }).join('')}</div>
+      <div class="of comlupa" data-grupo>${ofs.map((o, i) => { const c = porId.get(o.id); return `<button data-of="${i}" class="${alvoT === o ? 'on' : ''}" ${o.feita ? 'disabled' : ''}><div class="carta" data-lupa="${o.id}" style="background-image:url('${imgCarta(o.id)}')"></div><div style="margin-top:5px">${esc(c.nome_pt || c.nome)}</div><span class="muted" style="font-size:11px">${o.feita ? 'Trocada' : `${E.NOME_RAR[E.faixaRar(c)]} · tem ${save.colecao[o.id] || 0}`}</span></button>`; }).join('')}</div>
+      ${alvoT ? `<div class="cx alvoT" role="button" data-livre data-lupa="${alvoT.id}"><b>${esc(nomeCarta(alvoT.id))}</b><span class="muted">${esc(linhaCarta(porId.get(alvoT.id)))}</span><p>${esc(porId.get(alvoT.id).texto_pt || porId.get(alvoT.id).texto)}</p><i>Ler carta</i></div>` : ''}
       <div style="display:flex;justify-content:space-between;font:700 13px var(--ti)"><span>Sua oferta: ${dei}</span><span>Precisa: ${meta}</span></div><div class="barra jade"><i style="width:${meta ? Math.min(100, (100 * dei) / meta) : 0}%"></i></div>
-      <p class="muted" style="margin:10px 0 0">Cartas livres (fora dos seus decks). Toque para oferecer; toque de novo na mesma para somar cópias, e ela zera depois da última.</p>
-      <div class="esc">${sob.slice(0, 150).map((x) => { const q = minhas.filter((i) => i === x.c.id).length; return `<button data-mi="${x.c.id}" data-n="${x.n}" class="${q ? 'on' : ''}" aria-label="${esc(x.c.nome_pt || x.c.nome)}"><div class="carta" style="background-image:url('${imgCarta(x.c.id)}')"></div>+${E.valorTroca(x.c)}${q ? `<span class="q">${q}/${x.n}</span>` : ''}</button>`; }).join('') || '<p class="muted">Você não tem cartas livres.</p>'}</div>
+      <p class="muted" style="margin:10px 0 0">Cartas livres (fora dos seus decks). Toque para oferecer; toque de novo na mesma para somar cópias, e ela zera depois da última. Na lupa, ou segurando, você lê a carta.</p>
+      <div class="esc comlupa" data-grupo>${sob.slice(0, 150).map((x) => { const q = minhas.filter((i) => i === x.c.id).length; return `<button data-mi="${x.c.id}" data-n="${x.n}" class="${q ? 'on' : ''}" aria-label="${esc(x.c.nome_pt || x.c.nome)}"><div class="carta" data-lupa="${x.c.id}" style="background-image:url('${imgCarta(x.c.id)}')"></div>+${E.valorTroca(x.c)}${q ? `<span class="q">${q}/${x.n}</span>` : ''}</button>`; }).join('') || '<p class="muted">Você não tem cartas livres.</p>'}</div>
       <div class="col"><button class="btn pri" id="tOk" ${ok ? '' : 'disabled'}>Trocar</button><button class="btn" id="tNao">Fechar</button></div>`, () => {
       panel.querySelector('.esc').scrollTop = y;
       panel.querySelectorAll('[data-of]').forEach((b) => (b.onclick = () => { alvoT = ofs[+b.dataset.of]; draw(); }));
@@ -792,7 +802,7 @@ function painelTreino() {
     $('trX').onclick = fechar; $('trRiv').onchange = (e) => { save.treino.rival = e.target.value; persistir(); toast('Parceiro de treino trocado.'); };
     panel.querySelectorAll('[data-up]').forEach((b) => (b.onclick = () => { const a = E.ACADEMIA.find((x) => x.id === b.dataset.up), c = a.custo(E.up(save, a.id)); if (save.moedas < c) return; save.moedas -= c; save.acad = { ...save.acad, [a.id]: E.up(save, a.id) + 1 }; persistir(); hudTudo(); efeito('nivel'); painelTreino(); }));
     $('trCol').onclick = () => { const r = E.coletar(save, camp); persistir(); hudTudo(); dock(); efeito(r.niveis.length ? 'nivel' : 'moeda');
-      abrir(`<h3>Treino coletado</h3><p>+${r.moedas} moedas · +${r.xp} XP${r.niveis.length ? `<br><b style="color:var(--gold)">Você chegou ao nível ${nivel(save)}!</b>` : ''}</p>${r.cartas.length ? `<div class="cartas">${r.cartas.map((id) => `<div class="carta abre" title="${esc(nomeCarta(id))}" style="background-image:url('${imgCarta(id)}')"></div>`).join('')}</div>` : ''}<button class="btn pri" id="trOk" style="width:100%">Continuar</button>`, () => ($('trOk').onclick = painelTreino)); };
+      abrir(`<h3>Treino coletado</h3><p>+${r.moedas} moedas · +${r.xp} XP${r.niveis.length ? `<br><b style="color:var(--gold)">Você chegou ao nível ${nivel(save)}!</b>` : ''}</p>${r.cartas.length ? `<div class="cartas comlupa" data-grupo data-livre>${r.cartas.map((id) => `<div class="carta abre" data-lupa="${id}" title="${esc(nomeCarta(id))}" style="background-image:url('${imgCarta(id)}')"></div>`).join('')}</div>` : ''}<button class="btn pri" id="trOk" style="width:100%">Continuar</button>`, () => ($('trOk').onclick = painelTreino)); };
   });
 }
 // o que tem dentro de cada pacote, quanto já foi coletado e a chance de vir carta nova
@@ -833,11 +843,10 @@ function infoPacote(p, aba = 'falta') {
     ${RARS.filter(([g]) => e.por(g).length).map(([g, n]) => { const l = e.por(g); return `<tr><td>${n}</td><td>${l.filter(e.temCarta).length}/${l.length}</td><td>${g === 'common' ? '8 cartas' : pct(e.chanceRar[g] || 0)}</td></tr>`; }).join('')}</table>
     <p class="muted" style="margin:4px 0">${tipos.map(([t, a, b]) => `${t}s ${a}/${b}`).join(' · ')}${topRacas ? `<br>Monstros que faltam: ${esc(topRacas)}` : ''}</p>
     <div class="seg2"><button class="btn ${aba === 'falta' ? 'on' : ''}" data-aba="falta">Faltam (${e.total - e.tem})</button><button class="btn ${aba === 'todas' ? 'on' : ''}" data-aba="todas">Todas (${e.total})</button></div>
-    <div class="mini">${mostra.map((c) => `<span class="${e.temCarta(c) ? 'tem' : ''}" data-mn="${esc((c.nome_pt || c.nome) + ' · ' + (RARS.find(([g]) => g === grupoRar(c.raridade))?.[1] || '') + (e.temCarta(c) ? ' · já tem' : ''))}" title="${esc(c.nome_pt || c.nome)}" style="background-image:url('${imgCarta(c.id)}')">${curto[grupoRar(c.raridade)] ? `<b>${curto[grupoRar(c.raridade)]}</b>` : ''}</span>`).join('') || '<p class="muted">Você já tem todas!</p>'}</div>
-    <div class="col" style="margin-top:10px"><button class="btn pri" id="compra" ${save.moedas < p.preco ? 'disabled' : ''}>Comprar por 🪙 ${p.preco}</button><button class="btn" id="voltaLoja">Voltar à loja</button></div>`, () => {
+    <p class="muted" style="margin:8px 0 0">Toque numa carta para ler.</p><div class="mini" data-grupo data-livre>${mostra.map((c) => `<span class="${e.temCarta(c) ? 'tem' : ''}" data-lupa="${c.id}" title="${esc(c.nome_pt || c.nome)}" style="background-image:url('${imgCarta(c.id)}')">${curto[grupoRar(c.raridade)] ? `<b>${curto[grupoRar(c.raridade)]}</b>` : ''}</span>`).join('') || '<p class="muted">Você já tem todas!</p>'}</div>
+    <div class="col" style="margin-top:10px"><button class="btn pri" id="compra" ${save.moedas < p.preco ? 'disabled' : ''}>Abrir pacote · 🪙 ${p.preco}</button>${save.moedas >= p.preco * 5 ? `<button class="btn" id="compra5">Abrir 5 pacotes · 🪙 ${p.preco * 5}</button>` : ''}<button class="btn" id="voltaLoja">Voltar à loja</button></div>`, () => {
     panel.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => infoPacote(p, b.dataset.aba)));
-    panel.querySelectorAll('[data-mn]').forEach((el) => (el.onclick = () => toast(el.dataset.mn)));
-    $('compra').onclick = () => comprar(p);
+    $('compra').onclick = () => comprar(p); $('compra5')?.addEventListener('click', () => comprar(p, 5));
     $('voltaLoja').onclick = () => loja();
   });
 }
@@ -853,20 +862,18 @@ function abrirPacote(set) {
   out.push(pega(foil.length ? foil : raras.length ? raras : cs));
   return out;
 }
-function comprar(p) {
-  if (save.moedas < p.preco) return;
-  save.moedas -= p.preco;
-  const cartas = abrirPacote(p.set);
-  const novas = new Set(cartas.filter((c) => !save.colecao[c.id]).map((c) => c.id));
-  adicionar(save, cartas.map((c) => c.id)); E.contarDia(save, 'pacote'); persistir(); hudTudo(); efeito('moeda');
-  abrir(`<h3>${esc(p.nome)}</h3><p class="muted">Toque nas cartas para virar.</p><div class="cartas">${cartas.map((c, i) => `<div class="carta virada" data-i="${i}" role="button" aria-label="Virar carta"></div>`).join('')}</div>
-    <div class="col"><button class="btn pri" id="todas">Virar todas</button>${save.moedas >= p.preco ? `<button class="btn" id="outro">Comprar outro (🪙 ${p.preco})</button>` : ''}<button class="btn" id="mais">Voltar à loja (🪙 ${save.moedas})</button></div>`, () => {
-    const vira = (el) => { if (!el.classList.contains('virada')) return; const c = cartas[+el.dataset.i]; el.classList.remove('virada'); el.classList.add('abre'); const boa = ['super', 'ultra', 'secret', 'prismaticsecret'].includes(c.raridade); if (boa) el.classList.add('brilho'); efeito(boa ? 'rara' : 'carta'); el.style.backgroundImage = `url('${imgCarta(c.id)}')`; if (novas.has(c.id)) el.classList.add('nova'); if (c.raridade !== 'common' && c.raridade !== 'shortprint') el.innerHTML = `<span class="rar">${RAR_NOME[c.raridade] || c.raridade}</span>`; };
-    panel.querySelectorAll('.carta').forEach((el) => (el.onclick = () => vira(el)));
-    $('todas').onclick = () => panel.querySelectorAll('.carta').forEach((el, k) => setTimeout(() => vira(el), k * 90));
-    $('mais').onclick = () => loja();
-    $('outro')?.addEventListener('click', () => comprar(p));
-  });
+let abrindo = false;
+/** Paga, guarda as cartas (já salvas, mesmo se o jogo fechar) e mostra a abertura. */
+async function comprar(p, qtd = 1) {
+  if (abrindo || save.moedas < p.preco * qtd) return; abrindo = true;
+  const antes = estatPacote(p.set), cartas = [], conta = new Map();
+  for (let k = 0; k < qtd; k++) for (const c of abrirPacote(p.set)) { const tem = (save.colecao[c.id] || 0) + (conta.get(c.id) || 0); conta.set(c.id, (conta.get(c.id) || 0) + 1); cartas.push({ c, nova: tem === 0, tem }); }
+  save.moedas -= p.preco * qtd; adicionar(save, cartas.map((x) => x.c.id)); for (let k = 0; k < qtd; k++) E.contarDia(save, 'pacote'); persistir(); hudTudo(); efeito('moeda');
+  const racas = {}; save.deck.main.forEach((id) => { const c = porId.get(id); if (c?.tipo === 'Monstro') racas[c.raca] = (racas[c.raca] || 0) + 1; }); const minhas = Object.entries(racas).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([r]) => r);
+  const [x, y, w, h] = atlas.packs[p.arte], arte = (larg) => { const s = larg / w; return `background:url(/img/extras.webp) ${-x * s}px ${-y * s}px/${520 * s}px auto`; }; void h;
+  fechar(); let r;
+  try { r = await abrirBooster({ nome: p.nome, arte, cartas, qtd, img: imgCarta, efeito, preco: p.preco, moedas: save.moedas, resumo: { antes: antes.tem, depois: estatPacote(p.set).tem, total: antes.total, combina: new Set(cartas.filter((k) => k.nova && minhas.includes(k.c.raca)).map((k) => k.c.id)).size } }); } finally { abrindo = false; }
+  if (r === 'outro') comprar(p); else if (r === 'cinco') comprar(p, 5); else loja();
 }
 
 /* ---------- menu ---------- */
@@ -887,7 +894,7 @@ function painelDuelista() {
   const nv = nivelDe(save.xp);
   const card = (key) => {
     const a = camp.arquetipos[key], tem = save.arquetipos.includes(key), pr = progressoTrilha(save, camp, key), mm = maeDe(save, camp, key);
-    const prox = pr.proxima ? `Próxima carta: ${esc(nomeCarta(pr.proxima[1]))}` : 'Trilha completa!';
+    const prox = pr.proxima ? `Próxima carta: ${linkCarta(pr.proxima[1])}` : 'Trilha completa!';
     return `<button class="arq ${save.arquetipo === key ? 'on' : ''} ${tem ? '' : 'trava'}" data-arq="${key}" ${tem ? '' : 'disabled'}><span class="ic">${a.icone}</span>
       <span><b>${esc(a.nome)}</b><span class="muted" style="display:block">${tem ? `Maestria ${mm.nivel}/${mm.max} · ${prox}` : `🔒 ${esc(a.desbloqueio)}`}</span>${tem ? `<div class="barra jade" style="margin-top:5px"><i style="width:${mm.falta ? (100 * mm.resto) / mm.falta : 100}%"></i></div>` : ''}</span>${save.arquetipo === key ? '<span class="tag">ATIVO</span>' : ''}</button>`;
   };
@@ -912,8 +919,8 @@ function painelMissoes() {
     const st = estado(m), pronta = st === 'ativa' && m.pronta(c), falta = pronta && PROVAS[m.id] && !save.provas?.[m.id];
     const txt = st === 'feita' ? 'Concluída' : !st ? `Fale com ${NOMES[m.quem] || m.quem} para começar.` : falta ? `Provação liberada! Fale com ${NOMES[m.quem] || m.quem} para o duelo final.` : pronta ? `Pronta! Fale com ${NOMES[m.quem] || m.quem}.` : m.objetivo(c);
     const pr = m.premio;
-    const premio = [pr.arquetipo && `${camp.arquetipos[pr.arquetipo].icone} deck estrutural ${camp.arquetipos[pr.arquetipo].nome}`, pr.moedas && `🪙 ${pr.moedas}`, ...(pr.cartas || []).map((n) => nomeCarta(porNome.get(n)))].filter(Boolean).join(' · ');
-    return `<div class="mis ${pronta ? 'pronta' : ''} ${st === 'feita' ? 'feita' : ''}"><b>${esc(m.titulo)}${m.cap === 2 ? '<span class="tag">Ilha</span>' : m.cap === 3 ? '<span class="tag">Battle City</span>' : ''}</b><span class="muted">${esc(txt)}</span><div class="muted" style="color:var(--gold)">Prêmio: ${esc(premio)}</div></div>`;
+    const premio = [pr.arquetipo && `${camp.arquetipos[pr.arquetipo].icone} deck estrutural ${esc(camp.arquetipos[pr.arquetipo].nome)}`, pr.moedas && `🪙 ${pr.moedas}`, ...(pr.cartas || []).map((n) => linkCarta(porNome.get(n)))].filter(Boolean).join(' · ');
+    return `<div class="mis ${pronta ? 'pronta' : ''} ${st === 'feita' ? 'feita' : ''}"><b>${esc(m.titulo)}${m.cap === 2 ? '<span class="tag">Ilha</span>' : m.cap === 3 ? '<span class="tag">Battle City</span>' : ''}</b><span class="muted">${esc(txt)}</span><div class="muted" style="color:var(--gold)">Prêmio: ${premio}</div></div>`;
   };
   const ord = (m) => (estado(m) === 'ativa' ? (m.pronta(c) ? 0 : 1) : !estado(m) ? 2 : 3);
   const dias = E.dia(save);

@@ -79,6 +79,8 @@ const FX = {
   corrente: (t) => { [0, 1].forEach((i) => nota(efeitos, 'square', 1200 - i * 300, t + i * 0.06, 0.07, 0.09)); },
   vitoria: (t) => [[60, 0], [64, 0.12], [67, 0.24], [72, 0.36], [71, 0.6], [72, 0.72], [76, 0.84], [79, 1]].forEach(([n, d]) => { nota(efeitos, 'square', hz(n), t + d, 0.3, 0.12, null, 3000); nota(efeitos, 'triangle', hz(n - 12), t + d, 0.4, 0.2); }),
   derrota: (t) => [[60, 0], [58, 0.25], [55, 0.5], [51, 0.75], [48, 1]].forEach(([n, d]) => nota(efeitos, 'triangle', hz(n), t + d, 0.5, 0.22)),
+  rasga: (t) => { ruido(efeitos, t, 0.34, 0.5, 1800, 'bandpass', 6500); ruido(efeitos, t + 0.3, 0.3, 0.35, 700, 'lowpass', 180); nota(efeitos, 'sine', 300, t + 0.3, 0.45, 0.16, 900); },
+  suspense: (t) => { [0, 1, 6, 7].forEach((k, i) => nota(efeitos, 'triangle', hz(55 + k), t + i * 0.13, 0.5, 0.13)); },
   nivel: (t) => [0, 4, 7, 12, 7, 12, 16].forEach((k, i) => nota(efeitos, 'square', hz(67 + k), t + i * 0.08, 0.2, 0.1, null, 3500)),
   moeda: (t) => { nota(efeitos, 'square', 988, t, 0.07, 0.1); nota(efeitos, 'square', 1319, t + 0.07, 0.22, 0.1); },
   rara: (t) => { for (let i = 0; i < 8; i++) nota(efeitos, 'sine', hz(76 + [0, 4, 7, 11, 12, 16, 19, 24][i]), t + i * 0.05, 0.35, 0.13); },

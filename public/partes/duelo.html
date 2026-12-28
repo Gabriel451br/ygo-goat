@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0c18"><title>Duelo · Yu-Gi-Oh GOAT</title>
 <link rel="stylesheet" href="/css/ui.css">
+<link rel="stylesheet" href="/css/cartas.css">
 <style>
 :root{--cw:min(calc((100vw - 32px) / 7),calc((100dvh - 330px) / 6.5),78px);--eu:var(--blue);--ele:var(--red)}
 html,body{height:100%;overflow:hidden}
@@ -110,7 +111,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
   <div class="lado ele" id="l1"><div class="ret" id="r1">?</div><div><div class="nm"><span id="opName">Oponente</span><span class="mao" id="info1"></span><span class="lp" id="lp1">8000</span></div><div class="vida"><b id="vb1"></b><i id="vi1"></i></div></div><button class="btn ic" id="btnMenu" aria-label="Opções do duelo">⚙</button></div>
   <div id="board"><svg id="piso" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ele)"/><stop offset=".5" stop-color="#6d79c9"/><stop offset="1" stop-color="var(--eu)"/></linearGradient></defs><g fill="none" stroke="url(#gp)" opacity=".5"><circle cx="200" cy="200" r="186" stroke-width="1.5"/><circle cx="200" cy="200" r="176" stroke-width="5" stroke-dasharray="2 13"/><circle cx="200" cy="200" r="118"/><circle cx="200" cy="200" r="54" stroke-width="2"/><path d="M200 14L300 357 32 122H368L100 357Z"/><path d="M0 200H146M254 200H400M200 0V146M200 254V400" stroke-dasharray="5 6"/></g></svg>
     <div class="side ele" id="s1"></div><div id="mid"></div><div class="side" id="s0"></div></div>
-  <div id="hand"></div>
+  <div id="hand" data-grupo></div>
   <div class="lado" id="l0"><div class="ret" id="r0">Eu</div><div><div class="nm"><span id="meuNome">Você</span><span class="mao" id="info0"></span><span class="lp" id="lp0">8000</span></div><div class="vida"><b id="vb0"></b><i id="vi0"></i></div></div><button class="btn ic" id="btnLog" aria-label="Histórico">☰</button></div>
   <div id="actions"></div>
 </div>
@@ -119,7 +120,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 <svg id="seta" aria-hidden="true"></svg><canvas id="fx"></canvas>
 <div id="vs"></div><div id="moeda"><div class="coin"><i class="f1">CARA</i><i class="f2">COROA</i></div><p></p></div>
 <button class="btn pri" id="verCampo">Voltar para a escolha</button>
-<div id="log"></div><div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+<div id="log"></div><div class="sheet" id="sheet"><div class="panel comlupa" id="panel"></div></div>
 <div id="passe"><h2 id="passeT"></h2><p class="meta" id="passeD">Passe o celular. O outro jogador não deve olhar.</p><button class="btn pri" id="passeOk" style="min-width:220px">Mostrar minhas cartas</button></div>
 <div id="start"><div class="box">
   <h1>Duelo rápido</h1><p class="meta">Regras GOAT, banlist de abril de 2005. Não vale XP nem moedas.</p>
@@ -136,6 +137,7 @@ import { carregar, salvar, adicionar, sortear, validar } from '/js/save.js';
 import { migrar, oponentePorId, ganharXP, ganharMaestria, xpDuelo, moedasDuelo, nivel, nivelDe } from '/js/progresso.js';
 import { comDif, DIFS, premioCartas, contarDia } from '/js/economia.js';
 import { tocar, efeito, som, ajustarSom } from '/js/som.js';
+import { criarLupa, dadosCarta } from '/js/lupa.js';
 import * as FX from '/js/fx.js';
 import { bustoURL } from '/js/gente.js';
 import { estiloRetrato } from '/js/retratos.js';
@@ -431,7 +433,7 @@ function ordenar(title, cards) {
 function lerCarta(code, contextoTxt) {
   return new Promise((ok) => {
     const t = cardText(code);
-    open(`${contextoTxt ? `<p class="meta" style="font-weight:700;opacity:1;color:var(--gold)">${esc(contextoTxt)}</p>` : ''}<div class="detail"><div>${cardHTML({ code, pos: 1 })}</div><div><h3>${esc(t.title)}</h3>${t.sub ? `<div class="meta">${esc(t.sub)}</div>` : ''}<div class="meta">${esc(t.meta)}</div><div class="txt">${esc(t.text)}</div></div></div>
+    open(`${contextoTxt ? `<p class="meta" style="font-weight:700;opacity:1;color:var(--gold)">${esc(contextoTxt)}</p>` : ''}<div class="detail"><div data-livre>${cardHTML({ code, pos: 1 })}</div><div><h3>${esc(t.title)}</h3>${t.sub ? `<div class="meta">${esc(t.sub)}</div>` : ''}<div class="meta">${esc(t.meta)}</div><div class="txt">${esc(t.text)}</div></div></div>
       <div class="opts"><button class="btn pri" data-x>Continuar</button></div>`, true);
     panel.querySelector('[data-x]').onclick = () => { close(); ok(); };
   });
@@ -477,7 +479,7 @@ function logEvent(m) {
 function cardAt(l) { const z = state?.players[l.controller]?.[l.location === L.MZONE ? 'mz' : 'sz']?.[l.sequence]; return z?.code || 0; }
 function flash(p) { const el = $('lp' + slot(p)); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
 $('btnLog').onclick = () => $('log').classList.toggle('on');
-$('log').addEventListener('click', (ev) => { const p = ev.target.closest('[data-ler]'); if (p && info(+p.dataset.ler)) showDetail(+p.dataset.ler, null, []); });
+$('log').addEventListener('click', (ev) => { const p = ev.target.closest('[data-ler]'); if (p && info(+p.dataset.ler)) LUPA.abrir(+p.dataset.ler); });
 
 // ---------- campo ----------
 const key = (c, l, s) => `${c}-${l}-${s}`;
@@ -489,7 +491,7 @@ function cardHTML(z, opts = {}) {
   const ci = info(z.code), cl = (v, b) => (b === undefined || b === null || b < 0 || v === b ? '' : v > b ? 'up' : 'dn');
   const stat = showFace && !down && z.atk !== undefined && opts.mon ? `<span class="stat"><span class="${cl(z.atk, ci?.atk)}">${z.atk}</span>/<span class="${cl(z.def, ci?.def)}">${z.def}</span></span>` : '';
   const eye = down && z.code && opts.own ? '<span class="eye" title="Só você vê"></span>' : '';
-  return `<div class="card ${showFace ? '' : 'back'} ${def && opts.mon ? 'def' : ''}" style="${showFace ? `background-image:url('${img(z.code)}')` : ''}">${stat}${eye}</div>`;
+  return `<div class="card ${showFace ? '' : 'back'} ${def && opts.mon ? 'def' : ''}" ${z.code && ci && (showFace || opts.own) ? `data-lupa="${z.code}"` : ''} style="${showFace ? `background-image:url('${img(z.code)}')` : ''}">${stat}${eye}</div>`;
 }
 let irFase = new Map(); // fases para onde dá para ir agora
 function mostrarLP(p, sl, lp) {
@@ -603,12 +605,14 @@ function cardText(code) {
   return { title: c.nome_pt || c.nome, sub: c.nome_pt ? c.nome : '', meta, text: c.texto_pt || c.texto };
 }
 const ORDEM = (l) => (/^Ativar|^Atacar/.test(l) ? 0 : /^Invocar/.test(l) ? 1 : /^Baixar/.test(l) ? 2 : 3);
+const LUPA = criarLupa({ efeito, dados: (code) => { const c = info(code); return c && dadosCarta(c, { img: img(code) }); } });
 function showDetail(code, z, acts) {
+  if (!acts.length && info(code)) { LUPA.abrir([{ id: code, nota: z && (z.pos & P.FACEDOWN) ? 'Virada para baixo: só você vê.' : z && z.atk !== undefined ? `Agora no campo: ATK ${z.atk} / DEF ${z.def}` : '' }]); return; }
   acts = [...acts].sort((a, b) => ORDEM(a.label) - ORDEM(b.label));
   const t = cardText(code);
   const down = z && (z.pos & P.FACEDOWN);
   const cur = down ? '<div class="meta">Virada para baixo — só você vê</div>' : (z && z.atk !== undefined && code ? `<div class="meta">Agora: ATK ${z.atk} / DEF ${z.def}</div>` : '');
-  open(`<div class="detail"><div>${cardHTML({ code, pos: 1 })}</div><div><h3>${esc(t.title)}</h3>${t.sub ? `<div class="meta">${esc(t.sub)}</div>` : ''}<div class="meta">${esc(t.meta)}</div>${cur}<div class="txt">${esc(t.text)}</div></div></div>
+  open(`<div class="detail"><div data-livre>${cardHTML({ code, pos: 1 })}</div><div><h3>${esc(t.title)}</h3>${t.sub ? `<div class="meta">${esc(t.sub)}</div>` : ''}<div class="meta">${esc(t.meta)}</div>${cur}<div class="txt">${esc(t.text)}</div></div></div>
     <div class="opts">${acts.map((a, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="${i}">${esc(a.label)}</button>`).join('')}<button class="btn" data-x>Fechar</button></div>`);
   panel.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => { close(); reply(acts[+b.dataset.a].resp); }));
   panel.querySelector('[data-x]').onclick = close;
@@ -618,8 +622,7 @@ function showPile(kind, p) {
   if (kind === 'extra' && p !== state.human) { toast(`Deck Extra do oponente: ${pl.extra} carta(s)`); return; }
   const list = (kind === 'grave' ? pl.grave : kind === 'ban' ? pl.removed : pl.extra).slice().reverse();
   const titulo = { grave: 'Cemitério', ban: 'Banidas', extra: 'Deck Extra' }[kind];
-  open(`<h3>${titulo} — ${who(p)}</h3><div class="pick">${list.map((c) => `<button data-c="${c}">${cardHTML({ code: c, pos: 1 })}<small>${esc(name(c))}</small></button>`).join('') || '<p class="meta">Vazio</p>'}</div><button class="btn" data-x style="width:100%">Fechar</button>`);
-  panel.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => showDetail(+b.dataset.c, null, [])));
+  open(`<h3>${titulo} — ${who(p)}</h3><div class="pick" data-grupo data-livre>${list.map((c) => `<button data-c="${c}">${cardHTML({ code: c, pos: 1 })}<small>${esc(name(c))}</small></button>`).join('') || '<p class="meta">Vazio</p>'}</div><button class="btn" data-x style="width:100%">Fechar</button>`);
   panel.querySelector('[data-x]').onclick = close;
 }
 function reply(resp) { prompt = null; guardado = null; irFase = new Map(); fecharCtx(); actionMap = new Map(); fieldPick = new Map(); $('actions').innerHTML = ''; close(); render(); worker.postMessage({ type: 'respond', response: resp }); }
@@ -713,7 +716,7 @@ function escolhaCorrente(d, p, title) {
   const ct = ctx && ctx.code ? cardText(ctx.code) : null;
   const opts = p.selects.map((c, i) => { const dd = desc(c.description); return { c, label: dd && dd !== name(c.code) ? `${name(c.code)} — ${dd}` : name(c.code), resp: { type: R.SELECT_CHAIN, index: i } }; });
   open(`<h3>${esc(title && !/corrente|chain/i.test(title) ? title : 'Quer responder?')}</h3>
-    ${ctx ? `<div class="ctx"><div>${cardHTML({ code: ctx.code, pos: 1 })}</div><div><b>${esc(ctx.txt)}</b>${ct && ct.text ? `<div class="txt">${esc(ct.text)}</div>` : ''}</div></div>` : ''}
+    ${ctx ? `<div class="ctx"><div data-livre>${cardHTML({ code: ctx.code, pos: 1 })}</div><div><b>${esc(ctx.txt)}</b>${ct && ct.text ? `<div class="txt">${esc(ct.text)}</div>` : ''}</div></div>` : ''}
     <p class="meta">Suas cartas que podem ser ativadas agora (toque em ? para ler):</p>
     <div class="opts">${opts.map((o, i) => `<div class="opc"><button class="btn ${i === 0 ? 'pri' : ''}" data-o="${i}" style="text-align:left"><span class="row"><span style="width:40px;flex:none">${cardHTML({ code: o.c.code, pos: 1 })}</span><span>${esc(o.label)}</span></span></button><button class="btn" data-inf="${i}" aria-label="Ler ${esc(name(o.c.code))}">?</button></div><div class="inf" id="inf${i}" hidden>${esc(cardText(o.c.code).text)}</div>`).join('')}
     ${p.forced ? '' : '<button class="btn" data-n>Não ativar</button>'}</div>`, true);
@@ -727,7 +730,7 @@ function choice(title, opts, cancel = null) {
   panel.querySelector('[data-n]')?.addEventListener('click', () => { close(); reply(cancel.resp); });
 }
 function yesNo(q, sub, type, code) {
-  open(`<h3>${esc(q)}</h3>${code ? `<div style="width:90px">${cardHTML({ code, pos: 1 })}</div>` : ''}<p class="txt">${esc(sub)}</p><div class="opts"><button class="btn pri" data-y>Sim</button><button class="btn" data-n>Não</button></div>`, true);
+  open(`<h3>${esc(q)}</h3>${code ? `<div style="width:90px" data-livre>${cardHTML({ code, pos: 1 })}</div>` : ''}<p class="txt">${esc(sub)}</p><div class="opts"><button class="btn pri" data-y>Sim</button><button class="btn" data-n>Não</button></div>`, true);
   panel.querySelector('[data-y]').onclick = () => { close(); reply({ type, yes: true }); };
   panel.querySelector('[data-n]').onclick = () => { close(); reply({ type, yes: false }); };
 }
@@ -804,16 +807,16 @@ function endCampanha(d, won) {
   if (xp.recompensas.length) setTimeout(() => efeito('nivel'), 500);
   salvar(s); save = s;
   const nv = nivelDe(s.xp);
-  const subiu = xp.recompensas.map((r) => `<div class="lvup"><b>Nível ${r.nivel}!</b> +${r.moedas} moedas${r.arquetipo ? ` · Novo arquétipo: ${esc(camp.arquetipos[r.arquetipo].nome)}` : ''}${r.cartas.length ? `<div class="pick">${r.cartas.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}</small></button>`).join('')}</div>` : ''}</div>`).join('');
+  const subiu = xp.recompensas.map((r) => `<div class="lvup"><b>Nível ${r.nivel}!</b> +${r.moedas} moedas${r.arquetipo ? ` · Novo arquétipo: ${esc(camp.arquetipos[r.arquetipo].nome)}` : ''}${r.cartas.length ? `<div class="pick" data-grupo data-livre>${r.cartas.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}</small></button>`).join('')}</div>` : ''}</div>`).join('');
   const prox = camp.oponentes[camp.oponentes.findIndex((o) => o.id === oponente.id) + 1];
   const liberou = won && s.vitorias[oponente.id] === 1 && prox && camp.oponentes.some((o) => o.id === oponente.id);
   open(`<h3>${won ? 'Vitória!' : 'Derrota'}</h3><p class="txt">${esc(strings.victory[String(d.reason)] || '')}</p>
     <div class="xpbox"><span>Nível ${nv.nivel}</span><div class="barra"><i style="width:${nv.falta ? Math.round((100 * nv.resto) / nv.falta) : 100}%"></i></div><b>+${xp.ganho} XP${primeira ? ' (1ª vitória ×2)' : ''}</b></div>
     ${subiu}
-    ${mae ? `<div class="xpbox"><span>${esc(camp.arquetipos[mae.key].icone)} Maestria ${mae.nivel}</span><div class="barra jade"><i style="width:${mae.falta ? Math.round((100 * mae.resto) / mae.falta) : 100}%"></i></div><b style="color:var(--jade)">+${mae.xp}</b></div>${mae.cartas.length ? `<div class="lvup"><b>Seu deck especial evoluiu!</b><div class="pick">${mae.cartas.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}</small></button>`).join('')}</div></div>` : ''}` : ''}
+    ${mae ? `<div class="xpbox"><span>${esc(camp.arquetipos[mae.key].icone)} Maestria ${mae.nivel}</span><div class="barra jade"><i style="width:${mae.falta ? Math.round((100 * mae.resto) / mae.falta) : 100}%"></i></div><b style="color:var(--jade)">+${mae.xp}</b></div>${mae.cartas.length ? `<div class="lvup"><b>Seu deck especial evoluiu!</b><div class="pick" data-grupo data-livre>${mae.cartas.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}</small></button>`).join('')}</div></div>` : ''}` : ''}
     ${desejo ? `<div class="lvup" style="border-color:var(--jade)"><b>Sorte! Veio uma carta da sua lista de desejos: ${esc(name(desejo))}</b></div>` : ''}
     <p class="meta" style="margin-top:8px">${won ? `Você ganhou ${drops.length} cartas:` : 'Mesmo na derrota, você leva 1 carta:'}</p>
-    <div class="pick">${drops.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}${novas.includes(id) ? '<br><b style="color:var(--gold)">NOVA</b>' : ''}</small></button>`).join('')}</div>
+    <div class="pick" data-grupo data-livre>${drops.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}${novas.includes(id) ? '<br><b style="color:var(--gold)">NOVA</b>' : ''}</small></button>`).join('')}</div>
     <p class="meta" style="color:var(--gold)">+${moedas} moedas (total: ${s.moedas})</p>
     ${liberou && volta === '/jogo.html' ? `<p class="meta" style="color:var(--gold)">Novo duelista liberado: ${esc(prox.nome)}</p>` : ''}
     <div class="opts"><a class="btn pri" href="${volta}" style="text-decoration:none;display:flex;align-items:center;justify-content:center">${volta === '/jogo.html' ? 'Voltar aos duelistas' : 'Continuar a história'}</a><button class="btn" data-r>Revanche</button></div>`, true);

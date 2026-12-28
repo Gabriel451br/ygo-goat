@@ -116,3 +116,9 @@
 - Para mudar de tela use `ir('/jogo.html?tab=deck')` (`js/parte.js`); links comuns já passam por ele. Só uma parte fica viva por vez.
 - O som (`js/som-motor.js`) mora na casca, então a música não corta.
 - `js/save.js` guarda o carimbo do save que a tela conhece: se outra janela gravou depois, a tela não grava por cima e se atualiza. `js/conta.js` marca o aparelho no save (`disp`) para não tratar o próprio envio como conflito.
+
+## Ler cartas (lupa) e boosters
+
+- `js/lupa.js`: marque qualquer carta com `data-lupa="id"`. Segurar sempre abre. `data-livre` (na carta ou em volta) faz o toque abrir; a classe `comlupa` em volta mostra a lupinha no canto, para cartas em que o toque já escolhe algo. `data-grupo` define quais cartas entram nas setas.
+- `js/booster.js`: rasgar, virar uma a uma (a rara por último) e resumo. As cartas são salvas antes da animação, em `comprar()`.
+
