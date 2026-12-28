@@ -38,4 +38,4 @@ O código próprio (HTML, JS, Python, IA, história, missões e dados de campanh
 - Os bonecos LPC saíram do projeto. Os personagens do mapa vêm da folha de sprites de 7 Trials to Glory enviada pelo Gabriel.
 - Tabuleiro, interface, mapas da ilha e da cidade, efeitos, música e sons são originais deste projeto.
 - O personagem do jogador é montado com peças da mesma folha de sprites enviada (figurantes), com cores trocadas.
-- O verso das cartas (`img/verso.svg`) é desenho original do jogo.
+- O verso das cartas (`img/verso.webp`) é a imagem oficial enviada pelo Gabriel; arte e marcas da Konami.
