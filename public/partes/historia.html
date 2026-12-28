@@ -94,6 +94,7 @@ html,body{height:100%;overflow:hidden}
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <div id="toast"></div>
 <script type="module">
+import { aparelhoFalhou } from '/js/cofre.js';
 import { vigiar, carregar, salvar, apagar, novoJogo, adicionar, validar, usarDeck } from '/js/save.js';
 import { migrar, nivel, nivelDe, oponentePorId, genericoPara, desbloquear, trocarArquetipo, progressoTrilha, maeDe } from '/js/progresso.js';
 import * as E from '/js/economia.js';
@@ -196,7 +197,7 @@ const fecharDlg = () => $('dlg').classList.remove('on');
 
 /* ---------- toast / folhas ---------- */
 let tt;
-function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1600); }
+function toast(t, ms = 1600) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), ms); }
 const sheet = $('sheet'), panel = $('panel');
 function abrir(html, bind) { panel.innerHTML = html; sheet.classList.add('on'); panel.scrollTop = 0; bind?.(); }
 function fechar() { sheet.classList.remove('on'); }
@@ -273,7 +274,9 @@ function painelConta(aba) {
     };
   });
 }
-function continuar() {
+let nuvem = null; // consulta à nuvem em andamento: continuar espera por ela, para não trocar o progresso no meio do jogo
+async function continuar() {
+  if (nuvem) { const b = $('menuTitulo').querySelector('.pri'); if (b) { b.disabled = true; b.textContent = 'Buscando seu progresso…'; } if ((await nuvem)?.conflito) return; }
   if (save?.historia) { H = save.historia; }
   else { try { H = JSON.parse(localStorage.getItem(NOVO_KEY)); } catch {} }
   if (!H) return criarPersonagem(!!save);
@@ -567,7 +570,7 @@ const estado = (m) => H.missoes?.[m.id];
 function missoesDe(id) { return MISSOES.filter((m) => m.cap === capAtual() && (m.quem === id || (m.duelo?.npc === id) || (m.ao && id in m.ao))); }
 function avisarMissoes() {
   const prontas = MISSOES.filter((m) => estado(m) === 'ativa' && m.pronta(ctx()) && !H.flags['av_' + m.id]);
-  for (const m of prontas) { H.flags['av_' + m.id] = true; toast(`Missão cumprida: ${m.titulo}. Fale com ${NOMES[m.quem] || m.quem}!`); }
+  for (const m of prontas) { H.flags['av_' + m.id] = true; toast(`${PROVAS[m.id] && !save.provas?.[m.id] ? 'Falta só a provação' : 'Missão cumprida'}: ${m.titulo}. Fale com ${NOMES[m.quem] || m.quem}!`, 2600); }
   if (prontas.length) persistir();
 }
 async function darPremio(m, fundo) {
@@ -684,10 +687,16 @@ async function posDuelo() {
   if (ganhou && id === 'weevil' && primeira) await cenaConvite();
   else if (ganhou && id === 'pegasus' && primeira) await cenaFinal();
   else if (ganhou && vitoriasRua(save) === 3 && ['lia', 'kenji', 'bruto', 'coveiro'].includes(id) && !H.flags.ingresso) await falar([{ q: 'eu', t: 'Já venci três duelistas da cidade! O Vovô vai querer saber disso.' }]);
+  // missão de vencer alguém várias vezes: diz quanto falta e, ao completar, já segue para a provação ou o prêmio
+  const mis = ganhou && MISSOES.find((m) => estado(m) === 'ativa' && m.duelo?.op === id);
+  if (mis && !mis.pronta(ctx())) await falar([{ t: `Missão "${mis.titulo}": ${mis.objetivo(ctx())}` }], fundo);
+  else if (mis && !ilha && mis.quem === mis.duelo.npc) { H.flags['av_' + mis.id] = true; persistir(); await conversarMissao(mis.quem, fundo); }
   fecharDlg();
   avisarMissoes();
+  if (aparelhoFalhou() && !avisouFalha) { avisouFalha = true; toast(C.logado() ? 'Este celular não está guardando o jogo. Seu progresso está indo para a nuvem.' : 'Este celular não está guardando o jogo. Entre numa conta para não perder o progresso.', 6000); }
   if (H.cap >= 2) telaIlha(); else hud();
 }
+let avisouFalha = false;
 async function falarVovo() {
   if (!H.flags.starter) {
     await falar([{ q: 'vovo', t: `Ah, ${H.nome}! Chegou na hora certa.` }, { q: 'vovo', t: 'Todo duelista precisa de um deck que combine com o seu coração. Separei três para você.' }, { q: 'vovo', t: 'Escolha com calma. Depois você pode melhorar o deck com as cartas que ganhar nos duelos e com os pacotes da loja.' }]);
@@ -1126,11 +1135,13 @@ async function posDueloBC(du, id, ganhou) {
 
 /* ---------- início ---------- */
 vigiar();
-const voltando = save?.historia && save.historia.duelo;
+let casca = null; try { if (parent !== self) casca = parent.YGO || null; } catch {}
+// acabou de sair de um duelo: entra direto. App aberto agora com duelo pendente: passa pelo título, que consulta a nuvem
+const voltando = save?.historia && save.historia.duelo && (!casca || casca.duelou); if (casca) casca.duelou = false;
 if (voltando) { H = save.historia; entrarJogo(); }
 else {
   telaTitulo();
-  C.puxar().then((r) => { if (r === true) { recarregarSave(); toast('Progresso atualizado da nuvem.'); } else if (r?.conflito) resolverConflito(r); }).catch(() => {});
+  nuvem = C.puxar().catch(() => false).then((r) => { nuvem = null; if (r === true) { recarregarSave(); toast('Progresso atualizado da nuvem.'); } else if (r?.conflito) { telaTitulo(); resolverConflito(r); } return r; });
   if (new URLSearchParams(location.search).get('conta')) painelConta();
 }
 C.aoMudar((q) => { if (q === 'conflito') toast('Outro aparelho salvou depois deste. Volte ao título para escolher qual progresso vale.'); });

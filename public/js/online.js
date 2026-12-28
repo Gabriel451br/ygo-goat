@@ -52,6 +52,7 @@ export function motorRemoto(sala) {
 /** Liga o worker real à sala e guarda as entradas para refazer o duelo se a página recarregar. */
 export function ligarAnfitriao(sala, worker) {
   const K = 'ygo-sala-' + sala.id, hist = (() => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch { return []; } })();
+  try { for (const x of Object.keys(localStorage)) if (x.startsWith('ygo-sala-') && x !== K) localStorage.removeItem(x); } catch {}
   const real = worker.postMessage.bind(worker);
   const passar = (d) => { if (['start', 'respond', 'chainMode', 'desistir'].includes(d.type)) { if (d.type === 'start') hist.length = 0; hist.push(pacote(d)); try { localStorage.setItem(K, JSON.stringify(hist)); } catch {} } real(d); };
   sala.aoReceber = (d) => { if (['respond', 'chainMode', 'desistir'].includes(d.type)) passar({ ...d, remoto: true, ...(d.type === 'desistir' ? { quem: 1 } : {}) }); };

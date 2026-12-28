@@ -1,10 +1,11 @@
 // Conta do jogador e save na nuvem (Supabase, funções ygo_*). O localStorage continua sendo o save de trabalho;
 // a nuvem recebe uma cópia pouco depois de cada mudança e é consultada ao abrir o jogo.
+import { lerTexto, porTexto } from '/js/cofre.js';
 const URL_ = 'https://aaeznbaskwjpkrdisyxr.supabase.co/rest/v1/rpc/';
 const CHAVE = 'sb_publishable_iNqEoAj5kCZye0HGzdMykQ_Vf43ctDz'; // chave pública: só chama as funções liberadas
 const K = 'ygo-goat-conta', SAVE = 'ygo-goat-save-v1', NOVO = 'ygo-goat-novo';
-const ler = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const por = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const ler = (k) => { try { return JSON.parse(lerTexto(k) || 'null'); } catch { return null; } };
+const por = (k, v) => porTexto(k, v === null ? null : JSON.stringify(v));
 
 /** Identifica este aparelho no save, para saber se a cópia da nuvem saiu daqui mesmo. */
 export const aparelho = () => { let d = ler('ygo-disp'); if (!d) por('ygo-disp', (d = Math.random().toString(36).slice(2, 10))); return d; };
@@ -31,8 +32,8 @@ async function guardar(d) { por(K, { token: d.token, usuario: d.usuario, versao:
 const resumo = (s) => ({ nome: s?.historia?.nome || 'Duelista', xp: s?.xp || 0, moedas: s?.moedas || 0, duelos: s?.duelos || 0 });
 
 /** Depois de entrar: junta o save deste aparelho com o da conta. Devolve 'ok' ou { conflito, local, nuvem, usar(qual) }. */
-async function juntar() {
-  const d = await comToken('save_ler'), local = ler(SAVE), c = conta();
+async function juntar(d) {
+  d ||= await comToken('save_ler'); const local = ler(SAVE), c = conta();
   const usarNuvem = () => { por(SAVE, d.dados); por(NOVO, null); por(K, { ...conta(), versao: d.versao, sujo: false }); };
   const usarLocal = async () => { por(K, { ...conta(), versao: d.versao, sujo: true }); await enviar(true); };
   if (!d.versao) { if (local) await usarLocal(); return 'ok'; }
@@ -85,7 +86,7 @@ export async function puxar() {
   const c = conta(), local = ler(SAVE); if (!c) return false;
   if (daqui(d.dados, local)) { const sujo = c.sujo || d.dados.salvo !== local.salvo; por(K, { ...c, versao: d.versao, conflito: false, sujo }); if (sujo) enviar(); return false; }
   if (d.versao && !c.sujo) { por(SAVE, d.dados); por(K, { ...c, versao: d.versao, conflito: false }); return true; }
-  const j = await juntar(); return j === 'ok' ? true : j;
+  const j = await juntar(d); return j === 'ok' ? true : j;
 }
 if (typeof addEventListener === 'function' && typeof document !== 'undefined') {
   const solta = () => { if (conta()?.sujo) enviar(); };

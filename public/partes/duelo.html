@@ -820,6 +820,7 @@ async function endScreen(d) {
   panel.querySelector('[data-m]').onclick = () => { close(); $('log').innerHTML = ''; $('start').style.display = ''; $('status').textContent = ''; };
 }
 function endCampanha(d, won) {
+  try { if (parent.YGO) parent.YGO.duelou = true; } catch {} // o mapa entra direto na conversa de depois do duelo
   const s = migrar(carregar() || save, camp);
   s.duelos = (s.duelos || 0) + 1;
   let drops, desejo = null; contarDia(s, 'duelo'); if (won) { contarDia(s, 'vitoria'); if (difQ) contarDia(s, 'dificil'); }
