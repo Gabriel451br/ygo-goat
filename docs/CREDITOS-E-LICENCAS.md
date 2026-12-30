@@ -39,3 +39,8 @@ O código próprio (HTML, JS, Python, IA, história, missões e dados de campanh
 - Tabuleiro, interface, mapas da ilha e da cidade, efeitos, música e sons são originais deste projeto.
 - O personagem do jogador é montado com peças da mesma folha de sprites enviada (figurantes), com cores trocadas.
 - O verso das cartas (`img/verso.webp`) é a imagem oficial enviada pelo Gabriel; arte e marcas da Konami.
+
+
+## Academia Meridiano (original)
+
+História, personagens, casas, retratos (`img/retratos3.webp`) e cenários (`img/cen/ac_*.webp`) foram criados para este jogo. Os cenários são cenas 3D próprias renderizadas em 240x160 e os retratos são desenhos vetoriais próprios reduzidos para 64 px. Os geradores estão em `tools/academia/`.

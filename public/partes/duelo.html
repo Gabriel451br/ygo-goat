@@ -148,7 +148,7 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 <script type="module">
 import { OcgMessageType as M, OcgResponseType as R, OcgLocation as L, OcgPosition as P, OcgPhase as PH, SelectIdleCMDAction as IDLE, SelectBattleCMDAction as BAT } from '/engine/ocgcore/index.js';
 import { carregar, salvar, adicionar, sortear, validar } from '/js/save.js';
-import { migrar, oponentePorId, ganharXP, ganharMaestria, xpDuelo, moedasDuelo, nivel, nivelDe } from '/js/progresso.js';
+import { migrar, oponentePorId, ganharXP, ganharMaestria, xpDuelo, moedasDuelo, nivel, nivelDe, reforcar } from '/js/progresso.js';
 import { comDif, DIFS, premioCartas, contarDia } from '/js/economia.js';
 import { tocar, efeito, som, ajustarSom } from '/js/som.js';
 import { criarLupa, dadosCarta } from '/js/lupa.js';
@@ -193,9 +193,9 @@ const slot = (p) => (p === me() ? 0 : 1);
 if (opId) {
   camp = await j('/data/campanha.json');
   oponente = oponentePorId(camp, opId);
-  if (oponente) oponente = comDif(oponente, difQ);
   if (oponente && qs.get('nome')) oponente = { ...oponente, nome: qs.get('nome') };
   save = migrar(carregar(), camp);
+  if (oponente) oponente = comDif(volta === '/historia.html' ? reforcar(oponente, save) : oponente, difQ);
   const porId = new Map(pool.map((c) => [c.id, c]));
   if (!oponente || !save || validar(save.deck, save.colecao, porId).length || nivel(save) < (oponente.min || 0)) { ir(oponente && save && validar(save.deck, save.colecao, porId).length ? '/jogo.html?tab=deck' : volta); }
   else { $('opName').textContent = oponente.nome; retratoPronto = retratoOp(); if (chefe()) document.body.classList.add('chefe'); }
@@ -883,8 +883,9 @@ function endCampanha(d, won) {
   const s = migrar(carregar() || save, camp);
   s.duelos = (s.duelos || 0) + 1;
   let drops, desejo = null; contarDia(s, 'duelo'); if (won) { contarDia(s, 'vitoria'); if (difQ) contarDia(s, 'dificil'); }
-  const primeira = won && !s.vitorias[oponente.id];
-  if (won) { s.vitorias[oponente.id] = (s.vitorias[oponente.id] || 0) + 1; ({ cartas: drops, desejo } = premioCartas(s, oponente, difQ, new Map(pool.map((c) => [c.id, c])))); s.maestriaOp[oponente.id] = Math.max(s.maestriaOp[oponente.id] || 0, difQ + 1); if (prova) s.provas[prova] = true; }
+  // depois de renascer, o Duelo Livre não pode adiantar a história: a vitória conta no histórico
+  const historico = volta !== '/historia.html' && !s.vitorias[oponente.id] && s.vitAntes?.[oponente.id] ? s.vitAntes : s.vitorias, primeira = won && !historico[oponente.id];
+  if (won) { historico[oponente.id] = (historico[oponente.id] || 0) + 1; ({ cartas: drops, desejo } = premioCartas(s, oponente, difQ, new Map(pool.map((c) => [c.id, c])))); s.maestriaOp[oponente.id] = Math.max(s.maestriaOp[oponente.id] || 0, difQ + 1); if (prova) s.provas[prova] = true; }
   else { s.derrotas[oponente.id] = (s.derrotas[oponente.id] || 0) + 1; drops = sortear(oponente.drops.filter(([id]) => oponente.deck.main.includes(id)), 1); }
   const novas = drops.filter((id) => !s.colecao[id]);
   const mult = won ? DIFS[difQ].mult : 1, moedas = Math.round(moedasDuelo(oponente.nivel, won) * mult);
@@ -896,7 +897,7 @@ function endCampanha(d, won) {
   const nv = nivelDe(s.xp);
   const subiu = xp.recompensas.map((r) => `<div class="lvup"><b>Nível ${r.nivel}!</b> +${r.moedas} moedas${r.arquetipo ? ` · Novo arquétipo: ${esc(camp.arquetipos[r.arquetipo].nome)}` : ''}${r.cartas.length ? `<div class="pick" data-grupo data-livre>${r.cartas.map((id) => `<button>${cardHTML({ code: id, pos: 1 })}<small>${esc(name(id))}</small></button>`).join('')}</div>` : ''}</div>`).join('');
   const prox = camp.oponentes[camp.oponentes.findIndex((o) => o.id === oponente.id) + 1];
-  const liberou = won && s.vitorias[oponente.id] === 1 && prox && camp.oponentes.some((o) => o.id === oponente.id);
+  const liberou = won && primeira && prox && camp.oponentes.some((o) => o.id === oponente.id);
   open(`<h3>${won ? 'Vitória!' : 'Derrota'}</h3><p class="txt">${esc(strings.victory[String(d.reason)] || '')}</p>
     <div class="xpbox"><span>Nível ${nv.nivel}</span><div class="barra"><i style="width:${nv.falta ? Math.round((100 * nv.resto) / nv.falta) : 100}%"></i></div><b>+${xp.ganho} XP${primeira ? ' (1ª vitória ×2)' : ''}</b></div>
     ${subiu}

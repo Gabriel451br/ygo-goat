@@ -380,5 +380,7 @@ export const PACOTES = [
 ];
 
 // etapa da loja conforme a história, e as coleções que ela já vende
-export const etapaLoja = (H) => (!H ? 1 : H.flags.fimBC ? 5 : H.flags.bc ? 4 : H.flags.fim ? 3 : Math.min(H.cap, 2));
-export const setsDaLoja = (H) => new Set(PACOTES.filter((p) => p.cap <= etapaLoja(H)).map((p) => p.set));
+// (a etapa mais alta já alcançada fica guardada em save.loja, para trocar de história ou renascer sem perder pacotes)
+const etapaAc = (H) => (H.flags.fimT1 ? 4 : H.flags.torreAberta ? 3 : H.flags.torneio ? 3 : H.flags.esquecido ? 2 : 1);
+export const etapaLoja = (H, save) => Math.max(save?.loja || 0, !H ? 1 : H.saga === 'academia' ? etapaAc(H) : H.flags.fimBC ? 5 : H.flags.bc ? 4 : H.flags.fim ? 3 : Math.min(H.cap, 2));
+export const setsDaLoja = (H, save) => new Set(PACOTES.filter((p) => p.cap <= etapaLoja(H, save)).map((p) => p.set));

@@ -69,6 +69,7 @@ html,body{height:100%;overflow:hidden}
 .carta.nova::after{content:'NOVA';position:absolute;top:4px;left:4px;font:800 10px var(--ti);background:var(--jade);color:#06251f;border-radius:6px;padding:1px 5px}
 .starters{display:flex;flex-direction:column;gap:10px;margin-top:10px}.st{display:grid;grid-template-columns:74px 1fr;gap:13px;text-align:left;background:linear-gradient(160deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:16px;padding:11px;cursor:pointer;align-items:center}.st .carta{width:74px}
 .arq{display:grid;grid-template-columns:42px 1fr auto;gap:11px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin:7px 0;text-align:left;width:100%;cursor:pointer}.arq.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.arq.trava{opacity:.55;cursor:default}.arq .ic{font-size:27px;text-align:center}
+.saga{background:var(--p1);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:10px 0;padding:0 12px 12px}.saga .cenaS{height:104px;margin:0 -12px 8px;background-size:cover;background-position:center 30%;display:flex;align-items:flex-end}.saga .cenaS b{width:100%;padding:18px 12px 7px;font:700 19px var(--ti);color:#fff;background:linear-gradient(transparent,rgba(8,8,20,.88))}.saga p{margin:4px 0 9px}.saga .btn{width:100%}.px{image-rendering:pixelated}
 .mis{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:7px 0}.mis.pronta{border-color:var(--gold)}.mis.feita{opacity:.55}.mis b{display:block;font:700 15px var(--ti)}.tag{font:700 11px var(--ti);border-radius:7px;padding:1px 7px;background:var(--p3);margin-left:6px}
 .linhaC{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:7px 9px;margin:6px 0}.linhaC .carta{width:44px}.linhaC small{display:block;color:var(--mut);font-size:12px}
 .of{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0}.of button{background:var(--p1);border:2px solid var(--line);border-radius:13px;padding:6px;cursor:pointer;text-align:center;font-size:12px;line-height:1.2}.of button.on{border-color:var(--gold)}.of button:disabled{opacity:.4}
@@ -96,7 +97,7 @@ html,body{height:100%;overflow:hidden}
 <script type="module">
 import { aparelhoFalhou } from '/js/cofre.js';
 import { vigiar, carregar, salvar, apagar, novoJogo, adicionar, validar, usarDeck } from '/js/save.js';
-import { migrar, nivel, nivelDe, oponentePorId, genericoPara, desbloquear, trocarArquetipo, progressoTrilha, maeDe } from '/js/progresso.js';
+import { migrar, nivel, nivelDe, oponentePorId, genericoPara, desbloquear, trocarArquetipo, progressoTrilha, maeDe, sagaDe, reforcar, renascer } from '/js/progresso.js';
 import * as E from '/js/economia.js';
 import * as C from '/js/conta.js';
 import { carregarGente, desenhar, spriteURL, bustoURL } from '/js/gente.js';
@@ -106,14 +107,18 @@ import { criarLupa, dadosCarta } from '/js/lupa.js';
 import { abrirBooster } from '/js/booster.js';
 import { icone } from '/js/icones.js';
 import { estiloRetrato } from '/js/retratos.js';
-import { TELAS, NPCS, FALAS, FALAS_BC, DUELISTAS, NOMES, ILHA, CIDADE_BC, PRELIMINARES, LOCALIZADORAS, FINAIS, PACOTES, ESPACO_PADRAO, ESTRELAS_CASTELO, vitoriasRua, MISSOES, PORTOES, PROVAS, NOMES_GEN } from '/js/historia-dados.js';
+import { TELAS, NPCS, FALAS, FALAS_BC, DUELISTAS, NOMES, ILHA, CIDADE_BC, PRELIMINARES, LOCALIZADORAS, FINAIS, PACOTES, ESPACO_PADRAO, ESTRELAS_CASTELO, vitoriasRua, MISSOES, PORTOES, PROVAS, NOMES_GEN, etapaLoja } from '/js/historia-dados.js';
+import * as AC from '/js/academia.js';
 {
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const j = (u) => fetch(u).then((r) => r.json());
 const [camp, atlas, pool] = await Promise.all([j('/data/campanha.json'), j('/img/atlas.json'), j('/data/cartas_goat.json')]);
 const porId = new Map(pool.map((c) => [c.id, c]));
-const opInfo = (id) => oponentePorId(camp, id);
+const opInfo = (id) => reforcar(oponentePorId(camp, id), save);
+// a Academia usa o mesmo mapa andável do clássico: lugares, pessoas, falas e missões dela entram nas mesmas tabelas
+Object.assign(TELAS, AC.TELAS_AC); Object.assign(NPCS, AC.NPCS_AC); Object.assign(DUELISTAS, AC.DUELISTAS_AC); Object.assign(NOMES, AC.NOMES_AC); Object.assign(PROVAS, AC.PROVAS_AC); MISSOES.push(...AC.MISSOES_AC);
+const naAcademia = () => H?.saga === 'academia';
 const porNome = new Map(pool.map((c) => [c.nome, c.id]));
 const imgCarta = (id) => `/api/carta?id=${Number(porId.get(id)?.senha ?? id)}`;
 const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -128,7 +133,7 @@ const NOVO_KEY = 'ygo-goat-novo';
 let save = migrar(carregar(), camp);
 let H = null; // estado da história (fica em save.historia; antes de escolher o deck fica em NOVO_KEY)
 function persistir() {
-  if (save) { save.historia = H; salvar(save); }
+  if (save) { save.historia = H; if (H?.flags) save.loja = etapaLoja(H, save); salvar(save); }
   else try { localStorage.setItem(NOVO_KEY, JSON.stringify(H)); } catch {}
 }
 const ctx = () => ({ save, H });
@@ -139,12 +144,14 @@ async function atualizarSprite() { if (H) { H.visual = visualNovo(H.visual); spr
 
 /* ---------- retratos ---------- */
 const ALIAS = { weevil_ilha: 'weevil', rex_ilha: 'rex', joey_treino: 'joey', mai_bc: 'mai', kaiba_bc: 'kaiba', marik: 'yami', marikb: 'marik' };
+const rosto = {}; // alunos sem retrato próprio mostram o busto do boneco do mapa
 function retrato(id, e = 0, px = 150) {
-  id = ALIAS[id] || id;
+  id = ALIAS[id] || String(id).replace(/^ac_/, '').replace(/^exame$/, 'iris').replace(/^sombra$/, 'elias');
+  if (rosto[id]) return `<div class="mold"><img class="px" alt="" src="${rosto[id]}" style="display:block;width:${px}px;height:${px}px"></div>`;
   if (id === 'eu') return `<div class="mold"><img class="px" alt="" src="${spr.eu}" style="display:block;width:${px}px;height:${px}px"></div>`;
   if (id === 'gato' || id === 'dona') return `<img class="px" alt="" src="${spr[id] || ''}" style="height:${px * 1.2}px">`;
   if (id === 'vovo') { const [x, y, w, h] = atlas.avo, s = (px * 1.7) / w; return `<div class="px" style="width:${w * s}px;height:${h * s}px;background:url(/img/extras.webp) ${-x * s}px ${-y * s}px/${520 * s}px auto"></div>`; }
-  const k = atlas.retratos[`${id}_${e}`] ? `${id}_${e}` : `${id}_0`;
+  const k = atlas.retratos[`${id}_${Number(e)}`] ? `${id}_${e}` : `${id}_0`;
   if (!atlas.retratos[k]) return '';
   return `<div class="mold"><div class="px" style="width:${px}px;height:${px}px;${estiloRetrato(atlas, k, px)}"></div></div>`;
 }
@@ -162,7 +169,7 @@ function falar(linhas, fundo) {
     d.style.imageRendering = 'pixelated';
     let i = 0, timer = null, cheio = false;
     const mostra = () => {
-      const l = linhas[i]; const nome = l.q === 'eu' ? H.nome : l.q ? NOMES[l.q] || l.q : '';
+      const l = linhas[i]; const nome = l.q === 'eu' ? H.nome : l.q ? l.nome || NOMES[l.q] || l.q : '';
       $('dlgNome').style.display = nome ? '' : 'none'; $('dlgNome').textContent = nome;
       poeRet(l.q ? retrato(l.q, l.e, Math.min(190, innerWidth * 0.46)) : l.carta ? `<div class="carta dlgC" data-livre data-lupa="${l.carta}" style="background-image:url('${imgCarta(l.carta)}')"></div>` : ''); $('dlgRet').style.bottom = '';
       $('dlgOps').innerHTML = ''; $('dlgSeta').style.display = '';
@@ -213,7 +220,7 @@ function dock() {
   const prontas = MISSOES.some((m) => estado(m) === 'ativa' && m.pronta(ctx())) || (save && E.dia(save).some((t) => !t.pego && t.feito >= t.meta));
   const it = [['mapa', 'Mapa', () => { fechar(); }], ['duelista', 'Duelista', painelDuelista], ['deck', 'Deck', () => { persistir(); ir('/jogo.html?tab=deck'); }], ['loja', 'Loja', () => loja()], ['missoes', 'Missões', painelMissoes, prontas], ['mais', 'Mais', menu]];
   $('dock').innerHTML = it.map(([i, t, , b], k) => `<button data-i="${k}" class="${k === 0 ? 'on' : ''}">${icone(i)}${t}${b ? '<span class="bol"></span>' : ''}</button>`).join('');
-  $('dock').querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (+b.dataset.i && !H.flags.starter) { toast('Primeiro pegue seu deck na Kame Game.'); return; } it[+b.dataset.i][2](); }));
+  $('dock').querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { if (+b.dataset.i && !H.flags.starter) { toast(naAcademia() ? 'Primeiro faça o exame com a Profª Íris.' : 'Primeiro pegue seu deck na Kame Game.'); return; } it[+b.dataset.i][2](); }));
   const t = save && H.flags.starter ? E.treino(save) : null;
   document.querySelectorAll('[data-treino]').forEach((b) => { b.style.display = t ? '' : 'none'; b.innerHTML = icone('treino') + (t && t.h >= 1 ? '<span class="bol"></span>' : ''); b.onclick = painelTreino; });
 }
@@ -223,9 +230,10 @@ function telaTitulo() {
   const temHist = save?.historia || (() => { try { return JSON.parse(localStorage.getItem(NOVO_KEY) || 'null'); } catch { return null; } })();
   const itens = [];
   if (temHist) itens.push([`Continuar${temHist.nome ? ` · ${temHist.nome}` : ''}`, 'pri', continuar]);
-  else if (save) itens.push(['Começar a história (com sua coleção)', 'pri', () => criarPersonagem(true)]);
+  else if (save) itens.push(['Começar a história (com sua coleção)', 'pri', async () => { const s = await escolherSaga(); if (s) criarPersonagem(true, false, s); }]);
   else if (!C.logado()) itens.push(['Entrar ou criar conta', 'pri', painelConta]);
   itens.push([temHist || save ? 'Novo jogo' : C.logado() ? 'Começar' : 'Jogar sem conta', !temHist && !save && C.logado() ? 'pri' : '', novo]);
+  if (save?.historia?.flags?.starter) itens.push(['Histórias', '', () => { H = save.historia; painelHistorias(); }]);
   if (save) itens.push(['Duelo Livre', '', () => (ir('/jogo.html?tab=duelistas'))], ['Duelo online', '', () => (ir('/online.html'))]);
   itens.push(['Créditos', '', creditos]);
   $('menuTitulo').innerHTML = itens.map(([t, c], i) => `<button class="btn ${c}" data-i="${i}">${esc(t)}</button>`).join('');
@@ -279,21 +287,65 @@ async function continuar() {
   if (nuvem) { const b = $('menuTitulo').querySelector('.pri'); if (b) { b.disabled = true; b.textContent = 'Buscando seu progresso…'; } if ((await nuvem)?.conflito) return; }
   if (save?.historia) { H = save.historia; }
   else { try { H = JSON.parse(localStorage.getItem(NOVO_KEY)); } catch {} }
-  if (!H) return criarPersonagem(!!save);
+  if (!H) { const s = await escolherSaga(); if (s) criarPersonagem(!!save, false, s); return; }
   entrarJogo();
 }
-function novo() {
+/* ---------- histórias: escolher, trocar e renascer ---------- */
+const SAGAS = {
+  classico: { nome: 'O Clássico', sub: 'Da loja do Vovô ao Reino dos Duelistas e ao Battle City.', fundo: 'fonte' },
+  academia: { nome: 'Academia Meridiano', sub: 'História original. Entre pela casa mais baixa e suba a cada temporada.', fundo: 'ac_patio' },
+};
+const novaHistoria = (saga, base) => (saga === 'academia' ? { v: 1, saga, cap: 1, tela: 'ac_portao', x: 120, y: 144, dir: 'up', estrelas: 0, missoes: {}, ...base } : { v: 1, saga, cap: 1, tela: 'quarto', x: 140, y: 110, dir: 'down', estrelas: 0, ...base });
+const concluiu = (h) => !!(h && (h.saga === 'academia' ? h.flags.fimT1 : h.flags.fimBC));
+const capituloDe = (h) => { if (!h) return 'Ainda não começou'; if (h.saga === 'academia') { const c = AC.capituloAc(save, h); return concluiu(h) ? 'Temporada 1 concluída' : `Temporada 1 · Capítulo ${c[1]}: ${c[2]}`; } return h.flags.fimBC ? 'História concluída' : h.flags.bc ? 'Capítulo 3: Battle City' : h.cap >= 2 ? 'Capítulo 2: Reino dos Duelistas' : 'Capítulo 1: Cidade de Domino'; };
+const cartaoSaga = (k, extra) => `<div class="saga"><div class="cenaS px" style="background-image:url(${cenURL(SAGAS[k].fundo)})"><b>${SAGAS[k].nome}</b></div>${extra}</div>`;
+/** Pergunta por qual história começar. Devolve 'classico', 'academia' ou null se fechar. */
+function escolherSaga() {
+  return new Promise((ok) => {
+    abrir(`<h3>Por onde começar?</h3><p class="muted">Dá para trocar de história depois, com as mesmas cartas e decks.</p>${Object.keys(SAGAS).map((k) => cartaoSaga(k, `<p class="muted">${SAGAS[k].sub}</p><button class="btn pri" data-sg="${k}">Começar aqui</button>`)).join('')}<button class="btn" id="sgNao" style="width:100%">Voltar</button>`, () => {
+      sheet.dataset.lock = '1'; const fim = (x) => { sheet.dataset.lock = ''; fechar(); ok(x); };
+      panel.querySelectorAll('[data-sg]').forEach((b) => (b.onclick = () => fim(b.dataset.sg))); $('sgNao').onclick = () => fim(null);
+    });
+  });
+}
+function painelHistorias() {
+  if (!save || !H?.flags?.starter) { toast('Primeiro monte seu deck inicial.'); return; }
+  const atual = sagaDe(H), de = (k) => (k === atual ? H : save.jornadas?.[k]);
+  const cartao = (k) => { const h = de(k), n = save.renasc?.[k] || 0, fim = concluiu(h);
+    return cartaoSaga(k, `<p class="muted">${SAGAS[k].sub}</p><p style="margin:4px 0 8px"><b>${capituloDe(h)}</b>${n ? ` · renascimento ${n}` : ''}</p><div class="col"><button class="btn ${k === atual && fim ? '' : 'pri'}" data-ir="${k}">${k === atual ? 'Continuar aqui' : h ? 'Voltar a esta história' : 'Começar esta história'}</button>${fim ? `<button class="btn pri" data-rn="${k}">Renascer nesta história</button>` : ''}</div>`); };
+  abrir(`<h3>Histórias</h3><p class="muted">Cartas, decks, moedas, nível e maestria são os mesmos nas duas. Cada história guarda o ponto em que você parou.</p>${Object.keys(SAGAS).map(cartao).join('')}<p class="muted">Ao terminar uma história você pode renascer nela: ela recomeça do zero, com rivais mais fortes, e a sua coleção continua com você.</p><button class="btn" id="hsOk" style="width:100%">Fechar</button>`, () => {
+    $('hsOk').onclick = fechar; panel.querySelectorAll('[data-ir]').forEach((b) => (b.onclick = () => { fechar(); trocarSaga(b.dataset.ir); }));
+    panel.querySelectorAll('[data-rn]').forEach((b) => (b.onclick = () => confirmarRenascer(b.dataset.rn)));
+  });
+}
+function trocarSaga(k) {
+  if (k === sagaDe(H)) return entrarJogo();
+  const { nome, visual } = H; delete H.duelo; save.jornadas ??= {}; save.jornadas[sagaDe(H)] = H;
+  const volta = save.jornadas[k]; delete save.jornadas[k];
+  H = volta ? { ...volta, nome, visual } : novaHistoria(k, { nome, visual, flags: { starter: true, lojaVista: true } }); persistir(); parar(); cam.x = null; entrarJogo(!volta);
+}
+function confirmarRenascer(k) {
+  const n = (save.renasc?.[k] || 0) + 1;
+  abrir(`<h3>Renascer em ${SAGAS[k].nome}?</h3><p>A história e as missões dela recomeçam do início. <b>Ficam com você:</b> cartas, decks, moedas, nível, maestria e o Duelo Livre já liberado.</p><p class="muted">Renascimento ${n}: os rivais desta história começam com +${1000 * Math.min(3, n)} PV${k === 'academia' ? ' e decks mais fortes' : ''}.</p><div class="col"><button class="btn pri" id="rnSim">Renascer</button><button class="btn" id="rnNao">Cancelar</button></div>`, () => {
+    $('rnNao').onclick = painelHistorias;
+    $('rnSim').onclick = () => { const { nome, visual } = H, atual = sagaDe(H); fechar(); if (k !== atual) { delete H.duelo; (save.jornadas ??= {})[atual] = H; }
+      renascer(save, k, MISSOES.filter((m) => (m.cap === 10) === (k === 'academia')).map((m) => m.id));
+      H = novaHistoria(k, { nome, visual, flags: { starter: true, lojaVista: true } }); persistir(); parar(); cam.x = null; entrarJogo(true); };
+  });
+}
+async function novo() {
   if (save || localStorage.getItem(NOVO_KEY)) {
     abrir(`<h3>Começar um jogo novo?</h3><p>Sua coleção, deck, moedas e progresso da história serão apagados${C.logado() ? ' deste aparelho e da sua conta' : ' deste aparelho'}. Isso não pode ser desfeito.</p>
       <div class="col"><button class="btn" id="sim" style="border-color:var(--red);color:#f0a090">Apagar e começar do zero</button><button class="btn pri" id="nao">Cancelar</button></div>`, () => {
-      $('sim').onclick = () => { apagar(); localStorage.removeItem(NOVO_KEY); save = null; fechar(); criarPersonagem(false); };
+      $('sim').onclick = async () => { fechar(); const s = await escolherSaga(); if (!s) return; apagar(); localStorage.removeItem(NOVO_KEY); save = null; H = null; criarPersonagem(false, false, s); };
       $('nao').onclick = fechar;
     });
-  } else criarPersonagem(false);
+  } else { const s = await escolherSaga(); if (s) criarPersonagem(false, false, s); }
 }
 function creditos() {
   abrir(`<h3>Créditos</h3><p class="muted">Jogo pessoal, sem fins comerciais. Yu-Gi-Oh! pertence a Kazuki Takahashi e à Konami.</p>
   <p><b>Sprites e cenários extraídos por:</b><br>Lalalei2001 (retratos de Reshef of Destruction)<br>Phongpon e King|Mickey (pacotes de 7 Trials to Glory)<br>Twilight Shadow (cenários de The Sacred Cards)<br>Ragengow (fundos de Dark Duel Stories)<br>Loja do Vovô de Dungeon Dice Monsters (The Spriters Resource)<br>Personagens do mapa de 7 Trials to Glory (folha enviada por você)</p>
+  <p><b>Academia Meridiano:</b> história, personagens, retratos e cenários originais, feitos para este jogo.</p>
   <p><b>Música e efeitos sonoros:</b> compostos para este jogo, gerados no próprio navegador.</p>
   <p><b>Motor de duelo:</b> EDOPro / ProjectIgnis (ocgcore). <b>Dados das cartas:</b> ProjectIgnis BabelCDB e YGOJSON.</p>
   <button class="btn pri" style="width:100%" id="ok">Fechar</button>`, () => ($('ok').onclick = fechar));
@@ -308,7 +360,7 @@ const ABAS_CRIAR = {
 };
 let animCriar = 0;
 /** Tela do personagem. editar = mudar o visual durante o jogo. */
-function criarPersonagem(jaTemDeck, editar) {
+function criarPersonagem(jaTemDeck, editar, saga = 'classico') {
   mostrarTela('criar'); parar(); cancelAnimationFrame(animCriar);
   let v = editar ? visualNovo(H.visual) : { ...VISUAL0 }, giro = 0, aba = 'cabelo';
   $('criar').innerHTML = `<div class="palcoC"><div class="topoC"><button class="btn sm" id="voltar">Voltar</button><h1>${editar ? 'Seu visual' : 'Seu duelista'}</h1><button class="btn sm" id="sorteio">Sortear</button></div>
@@ -339,7 +391,7 @@ function criarPersonagem(jaTemDeck, editar) {
   $('pronto').onclick = async () => {
     const nome = $('nome').value.trim(); if (!nome) { toast('Escolha um nome.'); $('nome').focus(); return; }
     if (editar) { H.nome = nome; H.visual = { ...v }; persistir(); await atualizarSprite(); toast('Visual salvo.'); H.cap >= 2 ? telaIlha() : telaMundo(); return; }
-    H = { v: 1, nome, visual: { ...v }, cap: 1, tela: 'quarto', x: 140, y: 110, dir: 'down', flags: { starter: !!jaTemDeck }, estrelas: 0 };
+    H = novaHistoria(saga, { nome, visual: { ...v }, flags: { starter: !!jaTemDeck } });
     if (save) save.moedas ??= 300;
     persistir(); entrarJogo(true);
   };
@@ -349,7 +401,8 @@ async function entrarJogo(inicio) {
   await atualizarSprite();
   if (H.cap >= 2) return telaIlha();
   telaMundo();
-  if (inicio) {
+  if (inicio && naAcademia()) { await falar(AC.CENAS.chegada(H.nome), 'ac_portao'); fecharDlg(); }
+  else if (inicio) {
     await falar([{ t: 'Cidade de Domino. Dizem que Maximillion Pegasus, o criador do Duel Monsters, vai anunciar um torneio lendário em breve.' },
       { t: 'Só os melhores duelistas recebem convite. Para isso, primeiro é preciso fazer nome aqui na cidade.' },
       { q: 'mae', t: `${H.nome}! Já acordou? O Tristan passou aqui cedo procurando você. Disse que o Yugi estava na loja do avô.` },
@@ -368,6 +421,7 @@ function parar() { if (raf) cancelAnimationFrame(raf); raf = null; }
 function npcsDaTela() { return (NPCS[H.tela] || []).filter((n) => !n.se || n.se(ctx())); }
 function espaco() { return TELAS[H.tela].espaco || ESPACO_PADRAO; }
 function objetivo() {
+  if (naAcademia()) return AC.objetivoAc(save, H);
   if (!H.flags.starter) return 'Vá até a Kame Game (loja do Vovô Muto), no canto oeste da praça sul.';
   const r = vitoriasRua(save), nv = nivel(save);
   const treino = (alvo) => `Treine até o nível ${alvo} (você está no ${nv}): duelistas da praça, revanches e missões dão XP.`;
@@ -379,7 +433,7 @@ function objetivo() {
 function aneis() { const n = nivelDe(save?.xp); document.querySelectorAll('[data-duelista]').forEach((b) => { b.firstElementChild.textContent = n.nivel; b.style.setProperty('--p', `${n.falta ? (100 * n.resto) / n.falta : 100}%`); b.onclick = () => save && painelDuelista(); }); }
 const txtNivel = () => { const n = nivelDe(save?.xp); return `Nv ${n.nivel}${n.falta ? ` · ${Math.floor((100 * n.resto) / n.falta)}%` : ''}`; };
 function hud() {
-  $('loc').textContent = TELAS[H.tela]?.nome || '';
+  $('loc').textContent = (TELAS[H.tela]?.nome || '') + (naAcademia() && save ? ` · ${AC.horas(save, H)}/12 h` : '');
   aneis(); $('moedas').textContent = `🪙 ${save?.moedas ?? 0}`;
   $('objetivo').textContent = '🎯 ' + objetivo();
 }
@@ -402,9 +456,9 @@ function montarSaidas() {
     palco.appendChild(b);
   }
 }
-function destravado(t) { return t === 'kcPorta' ? !!H.flags.ingresso : true; }
+function destravado(t) { if (AC.TRAVAS_AC[t]) return AC.TRAVAS_AC[t].aberta(ctx()); return t === 'kcPorta' ? !!H.flags.ingresso : true; }
 async function sair(s) {
-  if (s.trava && !destravado(s.trava)) { await falar(FALAS.guarda(ctx())); fecharDlg(); return; }
+  if (s.trava && !destravado(s.trava)) { await falar(AC.TRAVAS_AC[s.trava]?.falas || FALAS.guarda(ctx())); fecharDlg(); return; }
   const de = H.tela; H.tela = s.para; cam.x = null;
   if (s.chega) [H.x, H.y] = s.chega;
   else { const e = espaco(); const m = { n: [H.x, e[3] - 4], s: [H.x, e[1] + 4], l: [e[0] + 4, H.y], o: [e[2] - 4, H.y] }[s.b]; [H.x, H.y] = m; H.x = Math.min(Math.max(H.x, e[0]), e[2]); H.y = Math.min(Math.max(H.y, e[1]), e[3]); }
@@ -412,10 +466,17 @@ async function sair(s) {
   if (H.tela === 'loja' && !H.flags.lojaVista) { H.flags.lojaVista = true; persistir(); }
   void de;
 }
-function irPara(x, y, fim) {
-  const e = espaco();
-  alvo = [Math.min(Math.max(x, e[0]), e[2]), Math.min(Math.max(y, e[1]), e[3])]; aoChegar = fim;
+/** Empurra o ponto para fora dos obstáculos da tela (canteiros, mesas, lago). */
+function fora(x, y) {
+  for (const b of TELAS[H.tela].bloq || []) {
+    if (b.r) { const [x0, y0, x1, y1] = b.r; if (x <= x0 || x >= x1 || y <= y0 || y >= y1) continue; const d = [[x - x0, x0, y], [x1 - x, x1, y], [y - y0, x, y0], [y1 - y, x, y1]].filter(([, p, q]) => { const e = espaco(); return p >= e[0] && p <= e[2] && q >= e[1] && q <= e[3]; }).sort((p, q) => p[0] - q[0])[0]; if (d) { x = d[1]; y = d[2]; } continue; }
+    const dx = (x - b.x) / b.rx, dy = (y - b.y) / b.ry, d = Math.hypot(dx, dy); if (d >= 1) continue;
+    if (d < 0.02) { x = b.x + b.rx; continue; } x = b.x + (dx / d) * b.rx; y = b.y + (dy / d) * b.ry;
+  }
+  const e = espaco(); return [Math.min(Math.max(x, e[0]), e[2]), Math.min(Math.max(y, e[1]), e[3])];
 }
+let preso = 0;
+function irPara(x, y, fim) { alvo = fora(x, y); aoChegar = fim; preso = 0; }
 $('palco').addEventListener('click', (ev) => {
   if (ocupado() || ev.target !== cv) return;
   const r = cv.getBoundingClientRect(); const x = (ev.clientX - r.left - cam.off + cam.x) / cam.k, y = (ev.clientY - r.top + cam.y) / cam.k;
@@ -462,7 +523,7 @@ const ocupado = () => $('dlg').classList.contains('on') || sheet.classList.conta
 let perto = null; // quem está ao alcance do botão de ação
 $('acao').onclick = (ev) => { ev.stopPropagation(); if (!perto || ocupado()) return; efeito('carta'); perto.npc ? conversar(perto.npc) : perto.obj ? examinar(perto.obj) : sair(perto.saida); };
 function verPerto() {
-  const c = []; for (const n of npcsDaTela()) c.push([Math.hypot(n.x - H.x, n.y - H.y), { npc: n, t: 'Falar' }]);
+  const c = []; for (const n of npcsDaTela()) { const d = Math.hypot(n.x - H.x, n.y - H.y); c.push([d < 27 && temNovidade(n.id) ? d - 12 : d, { npc: n, t: 'Falar' }]); }
   for (const o of objetosDaTela()) c.push([Math.hypot(o.x - H.x, o.y - H.y) + 3, { obj: o, t: 'Ver' }]);
   for (const s of TELAS[H.tela].saidas) if (!s.b) c.push([Math.hypot(s.x - H.x, s.y - H.y) + 2, { saida: s, t: 'Entrar' }]);
   c.sort((a, b) => a[0] - b[0]); perto = c.length && c[0][0] < 27 ? c[0][1] : null;
@@ -477,11 +538,12 @@ function loop(t) {
       const s = TELAS[H.tela].saidas.find((q) => q.b && ((q.b === 'n' && ny < e[1] - 1) || (q.b === 's' && ny > e[3] + 1) || (q.b === 'o' && nx < e[0] - 1) || (q.b === 'l' && nx > e[2] + 1)));
       H.dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'right' : 'left') : vy > 0 ? 'down' : 'up'; andando = true; passo += dt * 8;
       if (s && performance.now() - (loop.troca || 0) > 700) { loop.troca = performance.now(); sair(s); }
-      else { const bate = npcsDaTela().some((n) => Math.hypot(n.x - nx, (n.y - ny) * 1.5) < 11 && Math.hypot(n.x - nx, n.y - ny) < Math.hypot(n.x - H.x, n.y - H.y)); if (!bate) { H.x = Math.min(Math.max(nx, e[0]), e[2]); H.y = Math.min(Math.max(ny, e[1]), e[3]); } }
+      else { const bate = npcsDaTela().some((n) => Math.hypot(n.x - nx, (n.y - ny) * 1.5) < 11 && Math.hypot(n.x - nx, n.y - ny) < Math.hypot(n.x - H.x, n.y - H.y)); if (!bate) [H.x, H.y] = fora(nx, ny); }
     } else if (alvo) {
       const dx = alvo[0] - H.x, dy = alvo[1] - H.y, d = Math.hypot(dx, dy), v = 78 * dt;
       if (d <= v) { H.x = alvo[0]; H.y = alvo[1]; alvo = null; const f = aoChegar; aoChegar = null; persistir(); f?.(); }
-      else { H.x += (dx / d) * v; H.y += (dy / d) * v; andando = true; H.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); passo += dt * 8; }
+      else { const ax = H.x, ay = H.y; [H.x, H.y] = fora(ax + (dx / d) * v, ay + (dy / d) * v); // contorna o obstáculo; se não der, para
+        if (Math.hypot(H.x - ax, H.y - ay) < v * 0.35) { const lado = (preso > 1.2 ? -1 : 1); [H.x, H.y] = fora(ax - (dy / d) * v * lado, ay + (dx / d) * v * lado); preso += dt; if (preso > 2.6) { alvo = null; aoChegar = null; } } andando = true; H.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); passo += dt * 8; }
     }
   }
   verPerto(); desenharMundo(t);
@@ -507,7 +569,7 @@ function ajustarCanvas() {
   }
 }
 // clima do cenário: sombras de nuvem, folhas, névoa, poeira na luz e noite conforme a hora do aparelho. Não altera a arte.
-const DENTRO = ['quarto', 'loja', 'kc_int'], pseudo = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const DENTRO = ['quarto', 'loja', 'kc_int', 'ac_quarto', 'ac_refeitorio', 'ac_sala', 'ac_arena', 'ac_biblioteca', 'ac_torre'], pseudo = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 function clima(t) {
   const s = t / 1000, tela = H.tela, dentro = DENTRO.includes(tela);
   if (tela === 'cemiterio') { for (let i = 0; i < 5; i++) { const x = ((s * 6 + i * 71) % 330) - 45, y = 40 + i * 27, gr = g.createRadialGradient(x, y, 2, x, y, 52); gr.addColorStop(0, 'rgba(205,225,255,.17)'); gr.addColorStop(1, 'rgba(205,225,255,0)'); g.fillStyle = gr; g.fillRect(x - 52, y - 52, 104, 104); }
@@ -518,9 +580,9 @@ function clima(t) {
     if (tela !== 'beco') for (let i = 0; i < 6; i++) { const q = (s * 0.11 + pseudo(i)) % 1; g.fillStyle = ['#6fae4a', '#9cc45a', '#e0b050'][i % 3]; g.save(); g.translate(pseudo(i + 3) * 260 - q * 70 + Math.sin(s * 2 + i) * 5, q * 185 - 12); g.rotate(s * 2 + i); g.fillRect(-1.4, -0.7, 2.8, 1.4); g.restore(); }
     if (tela === 'fonte') for (let i = 0; i < 14; i++) { const q = (s * 0.9 + i / 14) % 1, a = i * 2.4; g.fillStyle = `rgba(225,245,255,${0.9 * (1 - q)})`; g.fillRect(120 + Math.cos(a) * q * 24, 88 + Math.sin(a) * q * 9 - Math.sin(q * 3.1) * 14, 1.5, 1.5); }
   }
-  const hr = new Date().getHours() + new Date().getMinutes() / 60, noite = hr >= 19.5 || hr < 5 ? 1 : hr >= 17.5 ? (hr - 17.5) / 2 : hr < 6.5 ? (6.5 - hr) / 1.5 : 0;
+  const hr = new Date().getHours() + new Date().getMinutes() / 60, noite = naAcademia() && AC.noiteAc(save, H) ? 1 : hr >= 19.5 || hr < 5 ? 1 : hr >= 17.5 ? (hr - 17.5) / 2 : hr < 6.5 ? (6.5 - hr) / 1.5 : 0;
   if (!dentro && noite > 0) {
-    if (hr > 17 && hr < 19.5) { g.fillStyle = `rgba(255,120,40,${0.12 * noite})`; g.fillRect(0, 0, 240, 160); }
+    if (hr > 17 && hr < 19.5 && noite < 1) { g.fillStyle = `rgba(255,120,40,${0.12 * noite})`; g.fillRect(0, 0, 240, 160); }
     const gr = g.createRadialGradient(H.x, H.y - 14, 14, H.x, H.y - 14, 105); gr.addColorStop(0, `rgba(30,30,90,${0.05 * noite})`); gr.addColorStop(0.45, `rgba(24,27,88,${0.26 * noite})`); gr.addColorStop(1, `rgba(16,19,74,${0.5 * noite})`);
     g.fillStyle = gr; g.fillRect(0, 0, 240, 160);
   }
@@ -530,7 +592,7 @@ function desenharMundo(t) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05060e'; g.fillRect(0, 0, cv.width, cv.height); g.restore();
   const fundo = cena(H.tela); if (fundo.complete && fundo.naturalWidth) g.drawImage(fundo, 0, 0, 240, 160);
   const lista = npcsDaTela().map((n) => ({ y: n.y, f: () => {
-    const longe = Math.hypot(H.x - n.x, H.y - n.y) > 60; desenhar(g, n.id, n.x, n.y, longe ? 'down' : Math.abs(H.x - n.x) > Math.abs(H.y - n.y) ? (H.x < n.x ? 'left' : 'right') : H.y < n.y ? 'up' : 'down', n.id === 'gato' && Math.sin(t / 900) > 0.6 ? t / 200 : null);
+    const longe = Math.hypot(H.x - n.x, H.y - n.y) > 60; desenhar(g, n.v || (naAcademia() && AC.VISUAIS[n.id]) || n.id, n.x, n.y, longe ? 'down' : Math.abs(H.x - n.x) > Math.abs(H.y - n.y) ? (H.x < n.x ? 'left' : 'right') : H.y < n.y ? 'up' : 'down', n.id === 'gato' && Math.sin(t / 900) > 0.6 ? t / 200 : null);
     const marca = temNovidade(n.id);
     if (marca) { const b = Math.sin(t / 200) * 1.2, ty = n.y - AG - 2 + b; g.font = 'bold 12px system-ui'; g.textAlign = 'center'; g.lineWidth = 2.5; g.strokeStyle = '#140e08'; g.fillStyle = marca === '?' ? '#7fd08a' : '#d9a640'; g.strokeText(marca, n.x, ty); g.fillText(marca, n.x, ty); }
   } }));
@@ -549,6 +611,7 @@ function temNovidade(id) {
   const m = missoesDe(id);
   if (m.some((x) => estado(x) === 'ativa' && x.pronta(ctx()))) return '?';
   if (m.some((x) => !estado(x) && x.disponivel(ctx())) || m.some((x) => estado(x) === 'ativa' && x.duelo?.npc === id && !x.pronta(ctx()))) return '!';
+  if (naAcademia()) return AC.marcaAc(save, H, id);
   if (id === 'vovo') return (!H.flags.starter || (!H.flags.ingresso && vitoriasRua(save) >= 3 && nivel(save) >= PORTOES.ingresso)) && '!';
   if (H.cap >= 3) {
     const v = save?.vitorias || {};
@@ -564,7 +627,7 @@ function temNovidade(id) {
 
 /* ---------- conversas ---------- */
 /* ---------- missões ---------- */
-const capAtual = () => (H.cap >= 3 ? 3 : H.cap >= 2 ? 2 : 1);
+const capAtual = () => (naAcademia() ? 10 : H.cap >= 3 ? 3 : H.cap >= 2 ? 2 : 1);
 const locais = () => PRELIMINARES.filter((k) => save?.vitorias?.[k]).length;
 const estado = (m) => H.missoes?.[m.id];
 function missoesDe(id) { return MISSOES.filter((m) => m.cap === capAtual() && (m.quem === id || (m.duelo?.npc === id) || (m.ao && id in m.ao))); }
@@ -579,6 +642,7 @@ async function darPremio(m, fundo) {
   for (const nome of pr.cartas || []) { const id = porNome.get(nome); if (id) { adicionar(save, [id]); linhas.push({ t: `Você recebeu a carta ${nomeCarta(id)}! Toque nela para ler.`, carta: id }); } }
   if (pr.arquetipo) {
     const kit = desbloquear(save, camp, pr.arquetipo), a = camp.arquetipos[pr.arquetipo];
+    if (!kit) { save.moedas += 500; linhas.push({ t: `Você já tem o deck ${a.icone} ${a.nome}. No lugar dele, recebeu mais 500 moedas.` }); }
     if (kit) linhas.push({ t: `Novo deck especial liberado: ${a.icone} ${a.nome}! Você recebeu o deck estrutural com ${kit.length} cartas.` }, { t: 'Ele já está nos seus decks. Em Duelista, deixe-o ativo: cada duelo dá maestria, e cada nível de maestria traz uma carta melhor para ele.' });
   }
   persistir(); hud();
@@ -614,6 +678,7 @@ async function conversarMissao(id, fundo) {
 }
 async function conversar(n) {
   alvo = null;
+  if (naAcademia()) return conversarAc(n);
   if (n.id === 'vovo' && (!H.flags.starter || (!H.flags.ingresso && vitoriasRua(save) >= 3))) return falarVovo();
   if (await conversarMissao(n.id)) return;
   if (n.gen) return desafiarGenerico(n);
@@ -635,7 +700,7 @@ async function conversar(n) {
 const estrelasTxt = (o) => `${'★'.repeat(Math.ceil(o.nivel / 2))}${o.nivel % 2 ? '☆' : ''} · nível recomendado ${o.rec}`;
 async function desafiar(id, opt = {}) {
   const o = opInfo(id), D = DUELISTAS[id] || DUELISTAS.gen, quem = opt.falaDe || id, fundo = opt.fundo;
-  if (!save || !H.flags.starter) { await falar([{ q: quem, t: 'Você nem tem deck ainda! Passa na Kame Game primeiro.' }], fundo); fecharDlg(); return; }
+  if (!save || !H.flags.starter) { await falar([{ q: quem, t: naAcademia() ? 'Você nem tem deck ainda! Faça o exame primeiro.' : 'Você nem tem deck ainda! Passa na Kame Game primeiro.' }], fundo); fecharDlg(); return; }
   if (id === 'weevil' && !save.vitorias.rex) { await falar([{ q: 'weevil', t: 'Hihihi… Primeiro passe pela semifinal contra o Rex. Se conseguir.' }], fundo); fecharDlg(); return; }
   if (nivel(save) < (o.min || 0)) { await falar([{ q: quem, t: `Você ainda é fraco demais para mim. Volte quando for nível ${o.min}.` }, { t: `(Você está no nível ${nivel(save)}. Duelistas da praça, revanches e missões dão XP.)` }], fundo); fecharDlg(); return; }
   const ja = save.vitorias[id];
@@ -643,25 +708,26 @@ async function desafiar(id, opt = {}) {
   const erros = validar(save.deck, save.colecao, porId);
   const i = await escolher(ja ? D.revanche : `Duelar contra ${opt.nome || NOMES[id] || o.nome}? (${estrelasTxt(o)}${o.lp > 8000 ? ` · ${o.lp} PV e ${o.mao} cartas` : ''})`, quem, ja ? ['Duelar!', 'Trocar cartas', 'Agora não'] : ['Duelar!', 'Agora não']);
   if (ja && i === 1) { fecharDlg(); return painelTroca(id); }
-  if (i !== 0) { fecharDlg(); return; }
-  if (erros.length) { await falar([{ t: 'Seu deck precisa de ajustes antes: ' + erros[0] }]); fecharDlg(); return; }
+  if (i !== 0) { fecharDlg(); opt.senao?.(); return; }
+  if (erros.length) { await falar([{ t: 'Seu deck precisa de ajustes antes: ' + erros[0] }]); fecharDlg(); opt.senao?.(); return; }
   irDuelar(id, opt);
 }
 // duelista genérico: deck e nome variam a cada duelo, dificuldade acompanha o seu nível
 async function desafiarGenerico(n, no) {
   if (!save || !H.flags.starter) { await falar([{ t: 'Um duelista treina sozinho. Melhor arrumar um deck primeiro.' }]); fecharDlg(); return; }
   const semente = (H.rodada || 0) * 7 + (n.semente || 0) * 13;
-  const o = genericoPara(camp, nivel(save), n.gen, semente), nome = NOMES_GEN[semente % NOMES_GEN.length];
-  const bc = H.cap >= 3, D = no ? (bc ? DUELISTAS.genBC : DUELISTAS.genIlha) : DUELISTAS.gen, fundo = no?.fundo;
+  const o = genericoPara(camp, nivel(save), n.gen, semente), NG = naAcademia() ? AC.NOMES_ALUNOS : NOMES_GEN, nome = NG[semente % NG.length];
+  const bc = H.cap >= 3, D = naAcademia() ? DUELISTAS.genAC : no ? (bc ? DUELISTAS.genBC : DUELISTAS.genIlha) : DUELISTAS.gen, fundo = no?.fundo;
+  if (n.v) rosto[nome] = bustoURL(n.v);
   await falar(D.antes.map((t) => ({ q: nome, t })), fundo);
   const erros = validar(save.deck, save.colecao, porId);
-  const i = await escolher(`Duelar contra ${nome}? Deck de ${o.nome.replace(/^Duelista \((.*)\)$/, '$1').toLowerCase()} (${estrelasTxt(o)})${no && !bc ? ' · vale 1 estrela' : ''}`, null, ['Duelar!', 'Agora não']);
+  const i = await escolher(`Duelar contra ${nome}? Deck de ${o.nome.replace(/^Duelista \((.*)\)$/, '$1').toLowerCase()} (${estrelasTxt(o)})${no && !bc ? ' · vale 1 estrela' : naAcademia() && AC.horas(save, H) < 11 ? ' · vale 1 hora' : ''}`, null, ['Duelar!', 'Agora não']);
   if (i !== 0) { fecharDlg(); return; }
   if (erros.length) { await falar([{ t: 'Seu deck precisa de ajustes antes: ' + erros[0] }]); fecharDlg(); return; }
-  irDuelar(o.id, { nome, gen: true, no: no?.id });
+  irDuelar(o.id, { nome, gen: true, no: no?.id, v: n.v });
 }
 function irDuelar(id, opt = {}) {
-  H.duelo = { op: id, antes: { v: save.vitorias[id] || 0, d: save.derrotas[id] || 0 }, nome: opt.nome || null, gen: !!opt.gen, no: opt.no || null, prova: opt.prova || null };
+  H.duelo = { op: id, antes: { v: save.vitorias[id] || 0, d: save.derrotas[id] || 0 }, nome: opt.nome || null, gen: !!opt.gen, no: opt.no || null, prova: opt.prova || null, v: opt.v || null };
   persistir();
   ir(`/duelo.html?op=${encodeURIComponent(id)}&volta=historia${opt.nome ? '&nome=' + encodeURIComponent(opt.nome) : ''}${opt.dif ? `&dif=${opt.dif}` : ''}${opt.prova ? `&prova=${opt.prova}` : ''}`);
 }
@@ -672,6 +738,7 @@ async function posDuelo() {
   if (du.gen) H.rodada = (H.rodada || 0) + 1;
   if (!ganhou && !perdeu) { persistir(); return; }
   if (du.prova && ganhou && save.provas?.[du.prova]) { const m = MISSOES.find((x) => x.id === du.prova), f = H.cap >= 2 ? ([...ILHA, ...CIDADE_BC].find((n) => n.op === m.quem || n.npcs?.includes(m.quem))?.fundo || 'kc_int') : H.tela; H.missoes[m.id] = 'feita'; persistir(); await falar(m.fim, f); await darPremio(m, f); fecharDlg(); if (H.cap >= 2) telaIlha(); else hud(); return; }
+  if (naAcademia()) return posDueloAc(du, id, ganhou);
   if (H.cap >= 3) return posDueloBC(du, id, ganhou);
   const ilha = H.cap >= 2;
   const D = du.gen ? (ilha ? DUELISTAS.genIlha : DUELISTAS.gen) : DUELISTAS[id] || DUELISTAS.gen, primeira = ganhou && save.vitorias[id] === 1;
@@ -716,7 +783,69 @@ async function falarVovo() {
   fecharDlg();
   if (i === 0) loja();
 }
-function escolherStarter() {
+/* ---------- Academia ---------- */
+const HORA_EXTRA = async () => { const h = AC.horas(save, H); await falar([{ t: h >= 12 ? 'A décima segunda hora se acende no Mostrador!' : h === 11 ? 'Onze horas no Mostrador. A décima segunda luz pisca, mas não acende: ela espera o relógio da torre.' : `Mais uma hora no Mostrador! (${h}/12)` }]); };
+const posicionar = (tela, x, y) => { H.tela = tela; H.x = x; H.y = y; alvo = null; cam.x = null; persistir(); telaMundo(); };
+async function conversarAc(n) {
+  const p = AC.passoAc(save, H), F = H.flags;
+  if (p === 'exame' && n.id === 'iris') {
+    if (!F.starter) { await falar([...AC.CENAS.convite, ...AC.CENAS.starter]); fecharDlg(); return escolherStarter(() => conversarAc({ id: 'iris', ok: true })); }
+    if (!n.ok) { await falar(AC.CENAS.convite); fecharDlg(); }
+    posicionar('ac_arena', 120, 120); H.dir = 'up'; return desafiar('ac_exame', { falaDe: 'iris', fundo: 'ac_arena', senao: () => posicionar('ac_portao', 120, 130) });
+  }
+  if (p === 'casa' && n.id === 'teo') { await falar(AC.CENAS.casa(H.nome)); fecharDlg(); F.casa = true; persistir(); hud(); montarSaidas(); return; }
+  if (p === 'aula' && n.id === 'iris') return aula();
+  if (p === 'esquecido' && n.id === 'teo') { await falar(AC.CENAS.esquecido); fecharDlg(); F.esquecido = true; persistir(); hud(); return; }
+  if (p === 'inscricao' && n.id === 'iris') { await falar(AC.CENAS.inscricao); fecharDlg(); F.torneio = true; persistir(); hud(); return; }
+  if (p === 'diretor' && n.id === 'horacio') { await falar(AC.CENAS.diretor); fecharDlg(); F.torreAberta = true; persistir(); hud(); montarSaidas(); return; }
+  if (p === 'cerimonia' && n.id === 'horacio') { efeito('nivel'); await falar(AC.CENAS.cerimonia(H.nome)); fecharDlg(); F.fimT1 = true; H.casa = 'bruma'; persistir(); hud(); montarSaidas(); return; }
+  if (p === 'primeiros' && (n.id === 'teo' || n.id === 'livia') && !save.vitorias['ac_' + n.id]) return desafiar('ac_' + n.id, { falaDe: n.id });
+  if (AC.DUELO_DO_PASSO[p] && AC.ALVO[p] === n.id) {
+    const op = AC.DUELO_DO_PASSO[p], cena = { simao: AC.CENAS.simaoAntes, sombra: AC.CENAS.sombraAntes, final: AC.CENAS.finalAntes }[p];
+    if (cena && !F['antes_' + p]) { await falar(cena); F['antes_' + p] = true; persistir(); }
+    return desafiar(op, { falaDe: p === 'sombra' ? 'sombra' : n.id });
+  }
+  if (await conversarMissao(n.id)) return;
+  if (n.gen) return desafiarGenerico(n);
+  const falas = AC.FALAS_AC[n.id]?.(ctx()), op = 'ac_' + n.id;
+  if (falas) { await falar(falas); fecharDlg(); }
+  if (n.id === 'gato') return;
+  // depois de vencido uma vez (ou o Caco, que duela sempre), aceita revanche e troca de cartas
+  if (save?.vitorias?.[op] || (n.id === 'caco' && AC.chegouEm(ctx(), 'primeiros'))) return desafiar(op, { falaDe: n.id });
+  if (!falas) { await falar([{ q: n.id, t: 'Agora não posso. A gente se fala depois!' }]); fecharDlg(); }
+}
+async function aula() {
+  await falar(AC.CENAS.aulaInicio); let certas = 0;
+  const base = (H.nome.length + (save.renasc?.academia || 0) * 3) % AC.PERGUNTAS.length;
+  for (let k = 0; k < 3; k++) {
+    const [per, ops, porque] = AC.PERGUNTAS[(base + k) % AC.PERGUNTAS.length], ordem = ops.map((o, i) => [Math.random(), o, i]).sort((a, b) => a[0] - b[0]);
+    const i = await escolher(`${k + 1} de 3. ${per}`, 'iris', ordem.map((o) => o[1])), ok = ordem[i][2] === 0; if (ok) certas++; efeito(ok ? 'moeda' : 'carta');
+    await falar([{ q: 'iris', t: `${ok ? 'Certo!' : `Não. A resposta é: ${ops[0].toLowerCase()}.`} ${porque}`, e: ok ? 0 : 1 }]);
+  }
+  const m = 50 + 50 * certas; save.moedas = (save.moedas || 0) + m;
+  await falar([{ t: `Você acertou ${certas} de 3 e recebeu ${m} moedas.` }, ...AC.CENAS.aulaFim]); fecharDlg(); H.flags.aula = true; persistir(); hud();
+}
+async function posDueloAc(du, id, ganhou) {
+  const D = du.gen ? DUELISTAS.genAC : DUELISTAS[id] || DUELISTAS.genAC, primeira = ganhou && save.vitorias[id] === 1, C = AC.CENAS;
+  if (du.v) rosto[du.nome] = bustoURL(du.v);
+  await falar((ganhou ? D.vence : D.perde).map((t) => ({ q: du.nome || id, t, e: 1 })));
+  if (du.gen && ganhou) { H.alunosVenc = (H.alunosVenc || 0) + 1; const antes = AC.horas(save, H); if (antes < 11) { H.horasAlunos = (H.horasAlunos || 0) + 1; persistir(); await HORA_EXTRA(); if (AC.passoAc(save, H) === 'inscricao') await falar([{ q: 'eu', t: 'Seis horas! Já posso me inscrever no torneio. A Íris deve estar na arena.' }]); } persistir(); }
+  if (id === 'ac_exame' && !ganhou) posicionar('ac_portao', 120, 130);
+  if (primeira && id === 'ac_exame') { await falar(C.aprovado); posicionar('ac_patio', 120, 146); }
+  else if (primeira && ['ac_teo', 'ac_livia', 'ac_simao', 'ac_bento', 'ac_bia', 'ac_otto', 'ac_nara', 'ac_sombra', 'ac_elias'].includes(id)) await HORA_EXTRA();
+  if (primeira) {
+    if ((id === 'ac_teo' || id === 'ac_livia') && AC.passoAc(save, H) === 'esquecido') { await falar(C.primeirosFim, 'ac_quarto'); posicionar('ac_quarto', 100, 100); }
+    const depois = { ac_simao: C.simaoFim, ac_bia: C.biaFim, ac_otto: C.ottoFim, ac_nara: C.naraFim, ac_sombra: C.sombraFim, ac_elias: C.finalFim }[id];
+    if (id === 'ac_elias') efeito('nivel');
+    if (depois) await falar(depois);
+    if (id === 'ac_nara') posicionar('ac_patio', 206, 112);
+  }
+  const mis = ganhou && MISSOES.find((m) => estado(m) === 'ativa' && m.duelo?.op === id);
+  if (mis && !mis.pronta(ctx())) await falar([{ t: `Missão "${mis.titulo}": ${mis.objetivo(ctx())}` }]);
+  else if (mis) { H.flags['av_' + mis.id] = true; persistir(); await conversarMissao(mis.quem); }
+  fecharDlg(); avisarMissoes(); persistir(); hud(); montarSaidas();
+}
+function escolherStarter(depois) {
   sheet.dataset.lock = '1';
   abrir(`<h3>Escolha seu deck inicial</h3><p class="muted">40 cartas no deck e mais 10 na coleção.</p><div class="starters">${Object.entries(camp.starters).map(([k, s]) => `<div><button class="st" data-st="${k}" style="width:100%"><div class="carta" style="background-image:url('${imgCarta(s.destaque)}')"></div><div><b>${esc(s.nome)}</b><br><span class="muted">${esc(s.tema)}</span></div></button><button class="btn sm" data-vst="${k}" style="width:100%;margin-top:6px">Ver as cartas</button></div>`).join('')}</div>`, () => {
     panel.querySelectorAll('[data-vst]').forEach((b) => (b.onclick = () => { const s = camp.starters[b.dataset.vst], q = new Map(); for (const id of [s.destaque, ...s.deck.main, ...s.deck.extra]) q.set(id, (q.get(id) || 0) + 1); q.set(s.destaque, q.get(s.destaque) - 1); LUPA.abrir([...q].map(([id, n]) => ({ id, nota: n ? `×${n} no deck` : '' }))); }));
@@ -725,6 +854,7 @@ function escolherStarter() {
       save = migrar(novoJogo(k, camp), camp); save.moedas = 300; H.flags.starter = true; H.flags.lojaVista = true;
       try { localStorage.removeItem(NOVO_KEY); } catch {}
       persistir(); sheet.dataset.lock = ''; fechar();
+      if (depois) { await falar([{ q: 'iris', t: `${camp.starters[k].nome}. Combina com você. E aqui vão 300 moedas de bolsa: a loja fica no menu de baixo.` }]); fecharDlg(); hud(); return depois(); }
       await falar([{ q: 'vovo', t: `${camp.starters[k].nome}! Ótima escolha.` }, { q: 'vovo', t: 'Tome também 300 moedas para começar. Aqui na loja você troca moedas por pacotes de cartas.' }, { q: 'vovo', t: 'Agora vá à praça e desafie os duelistas da cidade. Cada vitória rende moedas e cartas novas!' }]);
       fecharDlg(); hud();
     }));
@@ -732,7 +862,7 @@ function escolherStarter() {
 }
 
 /* ---------- loja de pacotes ---------- */
-function capLoja() { return H.flags.fimBC ? 5 : H.flags.bc ? 4 : H.flags.fim ? 3 : Math.min(H.cap, 2); }
+function capLoja() { return etapaLoja(H, save); }
 const setsAbertos = () => new Set(PACOTES.filter((p) => p.cap <= capLoja()).map((p) => p.set));
 const abasLoja = (a) => `<h3>Loja</h3><p class="muted" style="margin:0">🪙 ${save.moedas} moedas</p><div class="seg">${[['p', 'Pacotes'], ['b', 'Por nome'], ['v', 'Vender']].map(([k, t]) => `<button class="btn ${a === k ? 'on' : ''}" data-lj="${k}">${t}</button>`).join('')}</div>`;
 const ligaAbas = () => panel.querySelectorAll('[data-lj]').forEach((b) => (b.onclick = () => loja(b.dataset.lj)));
@@ -800,7 +930,7 @@ function painelTroca(npc) {
 
 /* ---------- treino passivo ---------- */
 function painelTreino() {
-  const t = E.treino(save), rivais = [...camp.oponentes, ...camp.extras].filter((o) => save.vitorias[o.id]); if (!save.treino.rival || !rivais.some((r) => r.id === save.treino.rival)) save.treino.rival = rivais[0]?.id || null;
+  const t = E.treino(save), rivais = [...camp.oponentes, ...camp.extras].filter((o) => save.vitorias[o.id] || save.vitAntes?.[o.id]); if (!save.treino.rival || !rivais.some((r) => r.id === save.treino.rival)) save.treino.rival = rivais[0]?.id || null;
   const hh = (h) => `${Math.floor(h)}h${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
   abrir(`<h3>Treino passivo</h3><p class="muted" style="margin:0">Seu duelista treina sozinho, mesmo com o jogo fechado. Volte para coletar.</p>
     <div class="cx"><div style="display:flex;justify-content:space-between;font:700 15px var(--ti)"><span>${hh(t.h)} de ${t.teto}h</span><span style="color:${t.cheio ? 'var(--red)' : 'var(--jade)'}">${t.cheio ? 'Cheio! Colete' : 'Treinando…'}</span></div><div class="barra jade" style="margin:8px 0 10px"><i style="width:${(100 * t.h) / t.teto}%"></i></div>
@@ -889,12 +1019,12 @@ async function comprar(p, qtd = 1) {
 function menu() {
   const s = som(), c = C.conta(), sg = (k, t) => `<button class="btn sm ${s[k] ? 'on' : ''}" style="flex:1" data-sm="${k}">${s[k] ? '✓ ' : ''}${t}</button>`;
 const tile = (id, ic, t) => `<button class="btn" id="${id}">${icone(ic)}${t}</button>`;
-  abrir(`<div class="eu"><img class="px" alt="" src="${spr.eu}"><div><h3>${esc(H.nome)}</h3><p class="muted">Nível ${nivel(save)} · 🪙 ${save?.moedas ?? 0} · ${save ? Object.values(save.colecao).reduce((a, b) => a + b, 0) : 0} cartas${H.cap >= 3 ? `<br>${locais()} de ${LOCALIZADORAS} cartas localizadoras` : H.cap >= 2 ? `<br>⭐ ${H.estrelas} de 10 estrelas` : ''}</p></div></div>
-    <div class="tiles">${tile('mLivre', 'duelo', 'Duelo Livre')}${tile('mOnline', 'online', 'Duelo online')}${tile('mCol', 'colecao', 'Coleção')}${tile('mTreino', 'treino', 'Treino passivo')}${tile('mVis', 'duelista', 'Mudar visual')}${tile('mConta', 'nuvem', c?.token ? esc(c.usuario) : 'Entrar na conta')}</div>
+  abrir(`<div class="eu"><img class="px" alt="" src="${spr.eu}"><div><h3>${esc(H.nome)}</h3><p class="muted">Nível ${nivel(save)} · 🪙 ${save?.moedas ?? 0} · ${save ? Object.values(save.colecao).reduce((a, b) => a + b, 0) : 0} cartas${H.cap >= 3 ? `<br>${locais()} de ${LOCALIZADORAS} cartas localizadoras` : H.cap >= 2 ? `<br>⭐ ${H.estrelas} de 10 estrelas` : naAcademia() ? `<br>Casa ${AC.CASAS[H.casa || 'ferrugem'].nome} · ${AC.horas(save, H)} de 12 horas` : ''}</p></div></div>
+    <div class="tiles">${tile('mLivre', 'duelo', 'Duelo Livre')}${tile('mOnline', 'online', 'Duelo online')}${tile('mCol', 'colecao', 'Coleção')}${tile('mTreino', 'treino', 'Treino passivo')}${tile('mVis', 'duelista', 'Mudar visual')}${tile('mHist', 'mapa', 'Histórias')}${tile('mConta', 'nuvem', c?.token ? esc(c.usuario) : 'Entrar na conta')}</div>
     <div class="col"><div style="display:flex;gap:8px">${sg('musica', 'Música')}${sg('efeitos', 'Efeitos')}</div><button class="btn" id="mTit">Voltar ao título</button><button class="btn pri" id="mOk">Continuar jogando</button></div>
     <p class="muted" style="margin-bottom:0">${C.logado() ? 'O jogo salva sozinho neste aparelho e na nuvem.' : 'O jogo salva sozinho neste aparelho. Crie uma conta para não perder o progresso.'}</p>`, () => {
     $('mLivre').onclick = () => { persistir(); ir('/jogo.html?tab=duelistas'); }; $('mOnline').onclick = () => { persistir(); ir('/online.html'); }; $('mCol').onclick = () => { persistir(); ir('/jogo.html?tab=colecao'); };
-    $('mTreino').onclick = painelTreino; $('mVis').onclick = () => { fechar(); criarPersonagem(true, true); }; $('mConta').onclick = () => painelConta();
+    $('mTreino').onclick = painelTreino; $('mHist').onclick = painelHistorias; $('mVis').onclick = () => { fechar(); criarPersonagem(true, true); }; $('mConta').onclick = () => painelConta();
     panel.querySelectorAll('[data-sm]').forEach((b) => (b.onclick = () => { ajustarSom(b.dataset.sm, !s[b.dataset.sm]); menu(); }));
     $('mTit').onclick = () => { persistir(); fechar(); telaTitulo(); }; $('mOk').onclick = fechar;
   });
@@ -923,17 +1053,17 @@ function painelDuelista() {
 }
 function painelMissoes() {
   const c = ctx();
-  const lista = MISSOES.filter((m) => estado(m) || (m.cap <= capAtual() && m.disponivel(c)));
+  const lista = MISSOES.filter((m) => estado(m) || ((naAcademia() ? m.cap === 10 : m.cap <= capAtual() && m.cap < 10) && m.disponivel(c)));
   const item = (m) => {
     const st = estado(m), pronta = st === 'ativa' && m.pronta(c), falta = pronta && PROVAS[m.id] && !save.provas?.[m.id];
     const txt = st === 'feita' ? 'Concluída' : !st ? `Fale com ${NOMES[m.quem] || m.quem} para começar.` : falta ? `Provação liberada! Fale com ${NOMES[m.quem] || m.quem} para o duelo final.` : pronta ? `Pronta! Fale com ${NOMES[m.quem] || m.quem}.` : m.objetivo(c);
     const pr = m.premio;
     const premio = [pr.arquetipo && `${camp.arquetipos[pr.arquetipo].icone} deck estrutural ${esc(camp.arquetipos[pr.arquetipo].nome)}`, pr.moedas && `🪙 ${pr.moedas}`, ...(pr.cartas || []).map((n) => linkCarta(porNome.get(n)))].filter(Boolean).join(' · ');
-    return `<div class="mis ${pronta ? 'pronta' : ''} ${st === 'feita' ? 'feita' : ''}"><b>${esc(m.titulo)}${m.cap === 2 ? '<span class="tag">Ilha</span>' : m.cap === 3 ? '<span class="tag">Battle City</span>' : ''}</b><span class="muted">${esc(txt)}</span><div class="muted" style="color:var(--gold)">Prêmio: ${premio}</div></div>`;
+    return `<div class="mis ${pronta ? 'pronta' : ''} ${st === 'feita' ? 'feita' : ''}"><b>${esc(m.titulo)}${m.cap === 2 ? '<span class="tag">Ilha</span>' : m.cap === 3 ? '<span class="tag">Battle City</span>' : m.cap === 10 ? '<span class="tag">Academia</span>' : ''}</b><span class="muted">${esc(txt)}</span><div class="muted" style="color:var(--gold)">Prêmio: ${premio}</div></div>`;
   };
   const ord = (m) => (estado(m) === 'ativa' ? (m.pronta(c) ? 0 : 1) : !estado(m) ? 2 : 3);
   const dias = E.dia(save);
-  abrir(`<h3>Missões</h3><h3 style="font-size:16px;margin-top:10px">Tarefas de hoje</h3>${dias.map((t) => `<div class="linhaC" style="grid-template-columns:1fr auto"><div>${t.txt}<small>${t.feito}/${t.meta}</small></div><button class="btn sm ${!t.pego && t.feito >= t.meta ? 'pri' : ''}" data-dia="${t.id}" ${t.pego || t.feito < t.meta ? 'disabled' : ''}>${t.pego ? 'Recebido' : `🪙 ${t.premio}`}</button></div>`).join('')}<h3 style="font-size:16px;margin-top:14px">História e secundárias</h3><p class="muted">🎯 ${esc(H.cap >= 3 ? objetivoBC() : H.cap >= 2 ? objetivoIlha() : objetivo())}</p>${lista.sort((a, b) => ord(a) - ord(b)).map(item).join('') || '<p class="muted">Nenhuma missão ainda. Converse com as pessoas da cidade!</p>'}
+  abrir(`<h3>Missões</h3><h3 style="font-size:16px;margin-top:10px">Tarefas de hoje</h3>${dias.map((t) => `<div class="linhaC" style="grid-template-columns:1fr auto"><div>${t.txt}<small>${t.feito}/${t.meta}</small></div><button class="btn sm ${!t.pego && t.feito >= t.meta ? 'pri' : ''}" data-dia="${t.id}" ${t.pego || t.feito < t.meta ? 'disabled' : ''}>${t.pego ? 'Recebido' : `🪙 ${t.premio}`}</button></div>`).join('')}<h3 style="font-size:16px;margin-top:14px">História e secundárias</h3><p class="muted">🎯 ${esc(H.cap >= 3 ? objetivoBC() : H.cap >= 2 ? objetivoIlha() : objetivo())}</p>${lista.sort((a, b) => ord(a) - ord(b)).map(item).join('') || '<p class="muted">Nenhuma missão ainda. Converse com as pessoas do lugar!</p>'}
     <button class="btn pri" id="mOk2" style="width:100%;margin-top:10px">Fechar</button>`, () => { $('mOk2').onclick = fechar; panel.querySelectorAll('[data-dia]').forEach((b) => (b.onclick = () => { const q = E.pegarTarefa(save, b.dataset.dia); if (q) { persistir(); hudTudo(); dock(); efeito('moeda'); toast(`+${q} moedas`); painelMissoes(); } })); });
 }
 
@@ -1049,7 +1179,8 @@ async function cenaFimBC() {
     { q: 'kaiba', t: 'Hmpf. Aproveite o título enquanto pode.', e: 1 },
     { q: 'yugi', t: 'O Faraó diz que chegou a hora de descobrir quem ele foi… Mas isso fica para a próxima era.', e: 1 },
     { t: 'Fim da Era 2 · Battle City. Quatro novos pacotes chegaram à loja.' },
-    { t: 'Odion e Bakura agora têm missões para você no dirigível.' }], 'kc_int');
+    { t: 'Odion e Bakura agora têm missões para você no dirigível.' },
+    { t: 'Você também pode renascer: em Mais › Histórias, recomece esta história ou vá para a Academia Meridiano com as mesmas cartas e decks.' }], 'kc_int');
   H.flags.fimBC = true; persistir();
 }
 function objetivoBC() {

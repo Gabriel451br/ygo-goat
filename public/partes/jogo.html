@@ -64,7 +64,7 @@ h1{font-size:28px;line-height:1.1;margin:0 0 4px}h2{font-size:20px;margin:18px 0
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
 <script type="module">
 import { vigiar, carregar, salvar, apagar, novoJogo, validar, liberado, contar, prepararDecks, usarDeck, novoDeck, apagarDeck, MAX_DECKS } from '/js/save.js';
-import { migrar, nivel, oponentePorId } from '/js/progresso.js';
+import { migrar, nivel, oponentePorId, vitTotal } from '/js/progresso.js';
 import { estiloRetrato } from '/js/retratos.js';
 import { DIFS, difLiberada, comDif, preco, faixaRar, NOME_RAR } from '/js/economia.js';
 import { lerCodigo, gerarCodigo, converter } from '/js/importar.js';
@@ -132,21 +132,22 @@ document.querySelectorAll('#nav [data-tab]').forEach((b) => (b.onclick = () => {
 const ERAS_FD = [
   { id: 1, nome: 'Reino dos Duelistas', ids: [...camp.oponentes.map((o) => o.id), 'yugi', 'joey_treino', 'ladrao', 'weevil_ilha', 'rex_ilha'] },
   { id: 2, nome: 'Battle City', ids: ['cacador', 'esparoba', 'arkana', 'strings', 'lumis', 'mai_bc', 'ghoul', 'bakura', 'odion', 'ishizu', 'kaiba_bc', 'marik'] },
+  { id: 3, nome: 'Academia', ids: camp.extras.filter((o) => o.saga === 'academia').map((o) => o.id) },
 ];
 let fdEra = 1, fdSel = null, fdDif = 0;
 function fdLiberado(o) {
   const i = camp.oponentes.findIndex((x) => x.id === o.id);
-  const aberto = i >= 0 ? liberado(camp, save, i) : !!save.vitorias[o.id];
+  const aberto = i >= 0 ? liberado(camp, save, i) : !!vitTotal(save, o.id);
   return { aberto, nivelOk: nivel(save) >= (o.min || 0) };
 }
 function telaDuelistas() {
   const erros = validar(save.deck, save.colecao, porId), nv = nivel(save);
   const era = ERAS_FD.find((e) => e.id === fdEra), lista = era.ids.map((id) => oponentePorId(camp, id)).filter(Boolean);
-  if (!fdSel || !lista.some((o) => o.id === fdSel)) fdSel = (lista.find((o) => fdLiberado(o).aberto && !save.vitorias[o.id]) || lista[0]).id;
-  const vencidos = lista.filter((o) => save.vitorias[o.id]).length;
+  if (!fdSel || !lista.some((o) => o.id === fdSel)) fdSel = (lista.find((o) => fdLiberado(o).aberto && !vitTotal(save, o.id)) || lista[0]).id;
+  const vencidos = lista.filter((o) => vitTotal(save, o.id)).length;
   const bg = (o, px) => estiloRetrato(atlas, `${o.retrato || o.id}_0`, px);
   const ini = (o) => esc(o.nome.split(' ').map((w) => w[0]).join('').slice(0, 2));
-  const o = oponentePorId(camp, fdSel), st = fdLiberado(o), v = save.vitorias[o.id] || 0, d = save.derrotas?.[o.id] || 0, est = Math.ceil(o.nivel / 2);
+  const o = oponentePorId(camp, fdSel), st = fdLiberado(o), v = vitTotal(save, o.id), d = save.derrotas?.[o.id] || 0, est = Math.ceil(o.nivel / 2);
   if (!difLiberada(save, o.id, fdDif)) fdDif = 0;
   const oD = comDif(o, fdDif), selo = ['', 'Bronze', 'Prata', 'Ouro'][save.maestriaOp?.[o.id] || 0];
   const pode = st.aberto && st.nivelOk && !erros.length;
@@ -170,7 +171,7 @@ function telaDuelistas() {
       <div class="difs">${DIFS.map((x) => `<button class="btn ${fdDif === x.id ? 'on' : ''}" data-dif="${x.id}" ${difLiberada(save, o.id, x.id) && st.aberto ? '' : 'disabled'}>${difLiberada(save, o.id, x.id) ? '' : '🔒 '}${x.nome}</button>`).join('')}</div>
       <p class="muted dica" style="margin:4px 0 8px">${difLiberada(save, o.id, 1) ? '' : 'Vença no Normal para abrir o Difícil. '}${esc(DIFS[fdDif].desc)} Rival: ${oD.lp || 8000} PV, ${oD.mao || 5} cartas.</p>
       <button class="btn pri" id="fdDuel" style="width:100%" ${pode ? '' : 'disabled'}>Duelar</button>
-      <div class="fdGrid">${lista.map((x) => { const a = fdLiberado(x).aberto, b = bg(x, 56); return `<button class="${a ? '' : 'lock'} ${x.id === fdSel ? 'sel' : ''}" data-sel="${x.id}" aria-label="${a ? esc(x.nome) : 'Bloqueado'}"><span class="f" style="${b}">${b ? '' : `<span class="ini">${ini(x)}</span>`}</span>${save.vitorias[x.id] ? `<span class="v">${save.vitorias[x.id]}✓</span>` : ''}</button>`; }).join('')}</div>
+      <div class="fdGrid">${lista.map((x) => { const a = fdLiberado(x).aberto, b = bg(x, 56); return `<button class="${a ? '' : 'lock'} ${x.id === fdSel ? 'sel' : ''}" data-sel="${x.id}" aria-label="${a ? esc(x.nome) : 'Bloqueado'}"><span class="f" style="${b}">${b ? '' : `<span class="ini">${ini(x)}</span>`}</span>${vitTotal(save, x.id) ? `<span class="v">${vitTotal(save, x.id)}✓</span>` : ''}</button>`; }).join('')}</div>
     </div>`;
   $('selDeck')?.addEventListener('change', (e) => { usarDeck(save, +e.target.value); salvar(save); telaDuelistas(); });
   document.querySelectorAll('[data-era]').forEach((b) => (b.onclick = () => { fdEra = +b.dataset.era; fdSel = null; telaDuelistas(); }));
@@ -192,7 +193,7 @@ function telaDeck() {
 // ---------- importar deck por código ----------
 /** Cartas do deck que o jogador ainda não tem, com o preço no mercado. */
 function faltantes(deck) {
-  const ab = setsDaLoja(save.historia), l = []; for (const [id, q] of contar([...deck.main, ...deck.extra])) { const f = q - (save.colecao[id] || 0); if (f > 0) l.push({ id, f, p: preco(porId.get(id), ab) }); }
+  const ab = setsDaLoja(save.historia, save), l = []; for (const [id, q] of contar([...deck.main, ...deck.extra])) { const f = q - (save.colecao[id] || 0); if (f > 0) l.push({ id, f, p: preco(porId.get(id), ab) }); }
   l.sort((a, b) => b.p - a.p); return { l, qt: l.reduce((a, x) => a + x.f, 0), total: l.reduce((a, x) => a + x.f * x.p, 0) };
 }
 function painelImportar(texto = '', erro = '') {

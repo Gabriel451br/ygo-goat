@@ -76,7 +76,7 @@ export function validar(deck, colecao, porId) {
   return erros;
 }
 
-export function liberado(campanha, s, i) { return i === 0 || (s.vitorias[campanha.oponentes[i - 1].id] || 0) > 0; }
+export function liberado(campanha, s, i) { return i === 0 || ((s.vitorias[campanha.oponentes[i - 1].id] || 0) + (s.vitAntes?.[campanha.oponentes[i - 1].id] || 0)) > 0; }
 
 /** Sorteia n cartas da tabela de drop [[id, peso], ...]. */
 export function sortear(drops, n, rnd = Math.random) {

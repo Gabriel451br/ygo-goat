@@ -445,6 +445,54 @@ def estrutura(k, a):
     assert len(main) == 40, (k, len(main))
     return {'main': main, 'extra': extra}
 
+# ---------------------------------------------------------------------------------------------
+# Academia Meridiano (história original): alunos, professores e o Relojoeiro. Cada um tem também uma
+# versão "veterano" (deck e IA mais fortes), usada quando o jogador chega com nível bem acima do recomendado.
+def ac(id, nome, nivel, tipos, cartas, teto, bio, rec, extra=(), retrato=None, chefe=(8000, 5)):
+    o = op('ac_' + id, nome, nivel, tipos, cartas, teto, bio, 1, rec, extra=extra, retrato=retrato or id); o['chefe'] = chefe; return o
+
+ACADEMIA = [
+    ac('exame', 'Profª Íris', 1, ['Máquina', 'Guerreiro'], [('Mechanicalchaser', 1), ('Steel Ogre Grotto #1', 1), ('Giant Soldier of Stone', 1), ('Hinotama', 1), ('Castle Walls', 1),
+       ('Reinforcements', 1), ('Waboku', 1), ('Dian Keto the Cure Master', 1)], 1000, 'Professora da casa Ferrugem. Na prova de admissão ela usa um deck simples, de propósito.', 1, retrato='iris', chefe=(5000, 5)),
+    ac('teo', 'Téo Marins', 2, ['Besta', 'Besta-Guerreira'], [('Silver Fang', 2), ('Giant Rat', 1), ('Nimble Momonga', 2), ('Battle Ox', 1), ('Dark Zebra', 1), ('Time Wizard', 1),
+       ('Graceful Dice', 1), ('Skull Dice', 1), ('Beast Fangs', 1), ('Reinforcements', 1), ('Trap Hole', 1)], 1400, 'Seu colega de quarto. Aposta tudo na sorte e no café da manhã.', 2),
+    ac('livia', 'Lívia Prado', 3, ['Mago'], [('Royal Magical Library', 1), ('Magician of Faith', 1), ('Apprentice Magician', 2), ('Old Vindictive Magician', 1), ('Dark Elf', 1),
+       ('Skilled White Magician', 1), ('Magical Merchant', 1), ('Book of Secret Arts', 1), ('Book of Moon', 1), ('Swords of Revealing Light', 1), ('Magic Jammer', 1), ('Trap Hole', 1)],
+       1600, 'Da casa Bruma. Leu o regulamento inteiro da biblioteca, inclusive as notas de rodapé.', 3),
+    ac('caco', 'Caco Lobo', 3, ['Piro', 'Planta', 'Guerreiro'], [('Hungry Burger', 1), ('Hamburger Recipe', 1), ('The Thing in the Crater', 1), ('Little Chimera', 1), ('Spirit of Flames', 1),
+       ('Flame Champion', 1), ('Hinotama', 1), ('Ookazi', 1), ('Red Medicine', 1), ('Trap Hole', 1), ('Reinforcements', 1)], 1500, 'Cozinheiro da casa Ferrugem. Diz que deck e panela se resolvem em fogo baixo.', 3),
+    ac('simao', 'Zelador Simão', 4, ['Zumbi', 'Rocha'], [('Pyramid Turtle', 2), ('Master Kyonshee', 1), ('Armored Zombie', 1), ('Giant Soldier of Stone', 1), ('Medusa Worm', 1), ('Guardian Sphinx', 1),
+       ('Regenerating Mummy', 1), ('Call of the Mummy', 1), ('Book of Life', 1), ('Trap Hole', 1), ('Dust Tornado', 1), ('Reinforcements', 1)], 1500,
+       'Cuida das chaves, das caldeiras e dos segredos da Academia há trinta anos.', 5),
+    ac('bento', 'Bento Salles', 5, ['Guerreiro'], [('Marauding Captain', 2), ('Command Knight', 1), ('Mystic Swordsman LV2', 1), ('Freed the Matchless General', 1), ('Gearfried the Iron Knight', 1),
+       ('Reinforcement of the Army', 1), ('The Warrior Returning Alive', 1), ('Trap Hole', 1), ('Reinforcements', 1), ('Waboku', 1)], 1600, 'Metade dos gêmeos da Bruma. Ataca primeiro e pergunta para a irmã depois.', 7),
+    ac('bia', 'Bia Salles', 5, ['Fada'], [('Shining Angel', 2), ('Hysteric Fairy', 1), ('Airknight Parshath', 1), ('White Magician Pikeru', 1), ('Asura Priest', 1), ('Emissary of the Afterlife', 1),
+       ('Horn of the Unicorn', 1), ('Waboku', 1), ('Draining Shield', 1), ('Trap Hole', 1), ('Sakuretsu Armor', 1)], 1600, 'A outra metade dos gêmeos. Conta os pontos de vida de cabeça, os seus e os dela.', 8),
+    ac('otto', 'Otto Krane', 6, ['Rocha', 'Máquina'], [('Stealth Bird', 2), ('Des Koala', 1), ('Medusa Worm', 2), ('Guardian Sphinx', 2), ('Morphing Jar', 1), ('Giant Soldier of Stone', 2), ('Gravity Bind', 1),
+       ('Level Limit - Area B', 1), ('Wave-Motion Cannon', 1), ('Secret Barrel', 1), ('Just Desserts', 1), ('Ojama Trio', 1), ('Swords of Revealing Light', 1), ('Dust Tornado', 1)], 1600,
+       'Monitor da casa Zênite. Conhece todas as regras e usa cada uma contra você.', 9),
+    ac('nara', 'Nara Quill', 7, ['Dragão'], [('Armed Dragon LV3', 2), ('Armed Dragon LV5', 2), ('Armed Dragon LV7', 1), ('Masked Dragon', 3), ('Luster Dragon', 2), ('Spear Dragon', 1), ('Cave Dragon', 1),
+       ('Horus the Black Flame Dragon LV6', 1), ('Level Up!', 1), ('Stamping Destruction', 1), ('Kaiser Glider', 1), ('Trap Hole', 1), ('Dust Tornado', 1)], 1800,
+       'A primeira da casa Zênite. Nunca perdeu um duelo oficial, até você chegar.', 11),
+    ac('sombra', 'A Sombra do Jardim', 6, ['Demônio', 'Mago'], [('D.D. Crazy Beast', 1), ('D.D. Trainer', 1), ('Kycoo the Ghost Destroyer', 1), ('Dark Mimic LV1', 1), ('Mad Dog of Darkness', 1), ('Soul Release', 1),
+       ('Time Seal', 1), ('Different Dimension Gate', 1), ('Trap Hole', 1), ('Dust Tornado', 1)], 1700, 'Alguém que só aparece entre um minuto e outro.', 10, retrato='elias'),
+    ac('elias', 'Elias Norte, o Relojoeiro', 8, ['Demônio', 'Mago', 'Guerreiro'], [('D.D. Survivor', 2), ('D.D. Scout Plane', 2), ('D.D. Assailant', 1), ('Kycoo the Ghost Destroyer', 1), ('Banisher of the Light', 1),
+       ('Bazoo the Soul-Eater', 1), ('Strike Ninja', 1), ('Chaos Sorcerer', 1), ('Asura Priest', 1), ('Soul Release', 1), ('Dimension Distortion', 1), ('Return from the Different Dimension', 1), ('Time Seal', 2),
+       ('Different Dimension Gate', 1), ('Trap Hole', 1), ('Dust Tornado', 1)], 1900, 'Aluno de trinta anos atrás. Parou o relógio da torre para não perder um único dia.', 12, chefe=(9000, 6)),
+    ac('iris', 'Profª Íris Valença', 8, ['Máquina'], [('X-Head Cannon', 1), ('Y-Dragon Head', 1), ('Z-Metal Tank', 1), ('Mechanicalchaser', 2), ('Heavy Mech Support Platform', 1), ('Blowback Dragon', 1),
+       ('The Trojan Horse', 1), ('Limiter Removal', 1), ('Dekoichi the Battlechanted Locomotive', 2), ('Reflect Bounder', 1), ('Trap Hole', 1), ('Dust Tornado', 1)], 1900,
+       'Sem o deck de prova, a tutora da Ferrugem é outra pessoa.', 14, chefe=(9000, 5)),
+    ac('horacio', 'Diretor Horácio Brandt', 9, ['Mago', 'Fada', 'Guerreiro'], [('Skilled Dark Magician', 2), ('Dark Magician of Chaos', 1), ('Magician of Faith', 1), ('Royal Magical Library', 1), ('Airknight Parshath', 1),
+       ('Tsukuyomi', 1), ('Gemini Elf', 1), ('Magical Marionette', 1), ('Metamorphosis', 1), ('Spell Absorption', 1), ('Dust Tornado', 1), ('Magic Jammer', 1)], 1900,
+       'Diretor da Academia Meridiano. Era o melhor amigo do Relojoeiro.', 16, extra=['Thousand-Eyes Restrict', 'Dark Paladin'], chefe=(10000, 6)),
+]
+def montar_ac(o):
+    base = montar(o); base['lp'], base['mao'] = o['chefe']; base['saga'] = 'academia'
+    if o['id'] == 'ac_exame': base['ia'] = 1  # primeiro duelo do jogo para quem começa pela Academia
+    v = dict(o, nivel=min(10, o['nivel'] + 3), teto=max(o['teto'] + 300, 1900), cap=2, extra=[n for n in o['extra']]); m = montar(v)
+    base['vet'] = {'nivel': m['nivel'], 'ia': max(4, m['ia']), 'lp': o['chefe'][0] + (1000 if o['nivel'] >= 5 else 0), 'mao': o['chefe'][1], 'deck': m['deck']}
+    return base
+
 out = {'starters': {}, 'arquetipos': {}, 'oponentes': [], 'extras': [], 'genericos': []}
 for k, s in STARTERS.items():
     main = ids(s['main'])
@@ -462,7 +510,7 @@ for k, a in ARQUETIPOS.items():
                             'estrutura': estrutura(k, a) if k in RACAS_ESTR else None,
                             'destaque': (ids(a['kit'][:1]) or [out['starters'][k]['destaque']])[0]}
 out['oponentes'] = [montar(o) for o in HISTORIA]
-out['extras'] = [montar(o) for o in EXTRAS]
+out['extras'] = [montar(o) for o in EXTRAS] + [montar_ac(o) for o in ACADEMIA]
 out['genericos'] = [montar(o) for o in GENERICOS]
 for a in avisos: print('aviso', a)
 json.dump(out, open(f'{pub}/data/campanha.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

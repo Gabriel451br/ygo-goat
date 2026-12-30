@@ -126,3 +126,14 @@
 - `js/lupa.js`: marque qualquer carta com `data-lupa="id"`. Segurar sempre abre. `data-livre` (na carta ou em volta) faz o toque abrir; a classe `comlupa` em volta mostra a lupinha no canto, para cartas em que o toque já escolhe algo. `data-grupo` define quais cartas entram nas setas.
 - `js/booster.js`: rasgar, virar uma a uma (a rara por último) e resumo. As cartas são salvas antes da animação, em `comprar()`.
 
+
+
+## Histórias, troca e renascimento
+
+- `save.historia` é a história em andamento; `saga` vale `classico` (padrão dos saves antigos) ou `academia`. As pausadas ficam em `save.jornadas[saga]`.
+- Cartas, decks, moedas, nível e maestria ficam fora da história, por isso são os mesmos nas duas.
+- Renascer (`renascer()` em `js/progresso.js`): zera as vitórias da saga em `save.vitorias`, guarda o total em `save.vitAntes` (o Duelo Livre usa a soma, `vitTotal`) e soma 1 em `save.renasc[saga]` (+1000 PV por renascimento, até 3).
+- `save.loja` guarda a etapa mais alta da loja.
+- Academia: dados, falas, missões e passos em `js/academia.js`. O passo atual vem de `passoAc()`, calculado a partir de vitórias e marcas. Para a temporada 2, acrescente passos depois de `fim`.
+- Oponentes da Academia (`ac_*`) saem de `scripts/build_campaign.py` e têm uma versão `vet` para quem chega 8 níveis acima do recomendado ou renascido.
+- `TELAS[x].bloq` lista obstáculos: elipse `{x,y,rx,ry}` ou retângulo `{r:[x0,y0,x1,y1]}`.

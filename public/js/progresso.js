@@ -18,6 +18,25 @@ export const moedasDuelo = (opNivel, ganhou) => (ganhou ? 40 + 30 * opNivel : 10
 export function oponentePorId(camp, id) {
   return camp.oponentes.find((o) => o.id === id) || (camp.extras || []).find((o) => o.id === id) || (camp.genericos || []).find((o) => o.id === id) || null;
 }
+// ---------- histórias: clássico e academia ----------
+export const sagaDe = (H) => (H?.saga === 'academia' ? 'academia' : 'classico');
+export const sagaDoOp = (id) => (String(id).startsWith('ac_') ? 'academia' : 'classico');
+/** Vitórias somando as de antes de renascer (o Duelo Livre continua liberado). */
+export const vitTotal = (save, id) => (save?.vitorias?.[id] || 0) + (save?.vitAntes?.[id] || 0);
+/** Oponente do modo história: versão veterana para quem chega forte, e +1000 PV por renascimento (até 3). */
+export function reforcar(o, save) {
+  if (!o || !save) return o; let r = o; const n = Math.min(3, save.renasc?.[sagaDe(save.historia)] || 0);
+  if (o.vet && (nivel(save) >= o.rec + 8 || n > 0)) r = { ...o, ...o.vet, veterano: true };
+  if (n) r = { ...r, lp: (r.lp || 8000) + 1000 * n };
+  return r;
+}
+/** Recomeça uma história já concluída. Cartas, decks, moedas, nível e maestria não mudam. */
+export function renascer(save, saga, provas) {
+  save.vitAntes ??= {}; save.renasc ??= {}; save.jornadas ??= {};
+  for (const [id, n] of Object.entries(save.vitorias)) if (!/^gen/.test(id) && sagaDoOp(id) === saga) { save.vitAntes[id] = (save.vitAntes[id] || 0) + n; delete save.vitorias[id]; }
+  for (const id of provas) delete save.provas[id];
+  save.renasc[saga] = (save.renasc[saga] || 0) + 1; delete save.jornadas[saga];
+}
 // duelista genérico com dificuldade perto do nível do jogador, dentro da faixa do lugar
 export function genericoPara(camp, nivelJogador, faixa = [1, 10], semente = 0) {
   const alvo = Math.max(faixa[0], Math.min(faixa[1], Math.ceil(nivelJogador * 0.6) + (semente % 3) - 1));
