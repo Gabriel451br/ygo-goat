@@ -187,7 +187,7 @@ const corDe = (code) => { const c = info(code); return !c ? '#8fb6ff' : c.tipo =
 let holo = true; try { holo = localStorage.getItem('ygo-holo') !== '0'; } catch {}
 let troca = false; // cara ou coroa: o jogador 2 começou (o motor troca os lados)
 const real = (p) => (troca ? 1 - p : p);
-const who = (p) => (modo === 'online' ? (p === me() ? 'Você' : nomesSala[1 - ladoSala] || 'Oponente') : modo === 'local' ? `Jogador ${real(p) + 1}` : real(p) === 0 ? 'Você' : (oponente ? oponente.nome.split(' ')[0] : 'Oponente'));
+const who = (p) => (modo === 'online' ? (p === me() ? 'Você' : nomesSala[1 - ladoSala] || 'Oponente') : modo === 'local' ? `Jogador ${real(p) + 1}` : real(p) === 0 ? 'Você' : (oponente ? oponente.nome.replace(/^(Profª|Sr\.|Zelador|Diretor|A) /, '').split(/[ ,]/)[0] : 'Oponente'));
 const me = () => (state ? state.human : 0);
 const slot = (p) => (p === me() ? 0 : 1);
 if (opId) {
@@ -259,7 +259,7 @@ function moeda(nomes) {
 const iniciarCampanha = async () => {
   $('start').style.display = 'none'; fimMostrado = false; $('fim').classList.remove('on');
   tocar(chefe() ? 'chefe' : 'duelo'); await retratoPronto; await versus();
-  troca = await moeda(['Você', oponente.nome.split(' ')[0]]);
+  troca = await moeda(['Você', oponente.nome.replace(/^(Profª|Sr\.|Zelador|Diretor|A) /, '').split(/[ ,]/)[0]]);
   worker.postMessage({ type: 'start', troca, deck0: save.deck, deck1: oponente.deck, profile: { nivel: oponente.ia ?? oponente.nivel }, lp: [8000, oponente.lp || 8000], mao: [5, oponente.mao || 5], seed: Math.floor(Math.random() * 2 ** 31) });
 };
 for (const sel of [$('d0'), $('d1')]) sel.innerHTML = Object.entries(decks).map(([k, d]) => `<option value="${esc(k)}">${esc(d.nome)}</option>`).join('');
