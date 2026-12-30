@@ -22,6 +22,8 @@ export const VISUAIS = {
 const ALUNOS = [v(4, '#8a5228', '#eec08c', COBRE, { baixo: 3 }), v(3, '#5e3a26', '#925c38', JADE), v(7, '#ea7d34', '#fde4cd', VIOLETA, { baixo: 3 }), v(12, '#c07e35', '#d9a06a', COBRE), v(0, '#59a83f', '#f6deb4', JADE), v(1, '#3b3b4d', '#6e432b', VIOLETA)];
 
 export const NOMES_AC = { teo: 'Téo', nara: 'Nara', livia: 'Lívia', otto: 'Otto', bento: 'Bento', bia: 'Bia', iris: 'Profª Íris', horacio: 'Diretor Horácio', caco: 'Caco', simao: 'Seu Simão', elias: 'Elias', gato: 'Pêndulo',
+  jaden: 'Jaden', alexis: 'Alexis', chazz: 'Chazz', bastion: 'Bastion', syrus: 'Syrus', ac_jaden: 'Jaden', ac_alexis: 'Alexis', ac_chazz: 'Chazz', ac_bastion: 'Bastion', ac_syrus: 'Syrus',
+  eco_nara: 'Eco de Nara', eco_chazz: 'Eco de Chazz', eco_alexis: 'Eco de Alexis', eco_jaden: 'Eco de Jaden', ac_eco_nara: 'Eco de Nara', ac_eco_chazz: 'Eco de Chazz', ac_eco_alexis: 'Eco de Alexis', ac_eco_jaden: 'Eco de Jaden',
   sombra: '???', aviso: 'Quadro de avisos', ac_exame: 'Profª Íris', ac_teo: 'Téo', ac_livia: 'Lívia', ac_caco: 'Caco', ac_simao: 'Seu Simão', ac_bento: 'Bento', ac_bia: 'Bia', ac_otto: 'Otto', ac_nara: 'Nara', ac_sombra: '???', ac_elias: 'Elias', ac_iris: 'Profª Íris', ac_horacio: 'Diretor Horácio' };
 export const NOMES_ALUNOS = ['Davi', 'Marina R.', 'Joana', 'Caio', 'Luísa', 'Igor', 'Tainá', 'Rui', 'Helena', 'Nico', 'Alma', 'Breno', 'Clara', 'Ivo', 'Dora', 'Otávio'];
 
@@ -29,7 +31,10 @@ export const NOMES_ALUNOS = ['Davi', 'Marina R.', 'Joana', 'Caio', 'Luísa', 'Ig
 export const PASSOS = ['exame', 'casa', 'aula', 'primeiros', 'esquecido', 'pistas', 'simao', 'horas', 'inscricao', 'bento', 'bia', 'otto', 'nara', 'sombra', 'diretor', 'final', 'cerimonia', 'fim'];
 const PISTAS = ['pistaCozinha', 'pistaLivro', 'pistaEngrenagem'];
 export const nPistas = (H) => PISTAS.filter((k) => H.flags[k]).length;
-const OFICIAIS = { ac_exame: 1, ac_teo: 1, ac_livia: 1, ac_simao: 1, ac_bento: 1, ac_bia: 1, ac_otto: 1, ac_nara: 1, ac_sombra: 1 };
+const OFICIAIS = { ac_exame: 1, ac_teo: 1, ac_livia: 1, ac_simao: 1, ac_bento: 1, ac_bia: 1, ac_otto: 1, ac_nara: 1, ac_sombra: 1, ac_jaden: 1, ac_alexis: 1, ac_chazz: 1, ac_bastion: 1, ac_syrus: 1 };
+export const VISITANTES = ['jaden', 'syrus', 'alexis', 'bastion', 'chazz'];
+/** Quem aparece no mapa e quem está junto (Syrus e Bastion não têm sprite de andar, então conversam ao lado dos amigos). */
+export const DUPLA = { jaden: 'syrus', alexis: 'bastion' };
 /** Horas no Mostrador: vitórias da história + vitórias contra alunos. Trava em 11 até o relógio voltar a andar. */
 export function horas(save, H) {
   const w = save?.vitorias || {}; if (w.ac_elias) return 12;
@@ -67,28 +72,33 @@ export function objetivoAc(save, H) {
     fim: 'Temporada 1 concluída! Faça as missões extras, visite a casa Bruma ou renasça em Mais › Histórias.',
   }[p];
 }
-export const noiteAc = (save, H) => ['sombra', 'diretor', 'final'].includes(passoAc(save, H)); // da meia-noite até o relógio voltar
+/* ---------- A Penumbra: duelos das sombras, dentro dos treze minutos roubados ---------- */
+export const ECOS = [['nara', 'ac_biblioteca', 'na biblioteca'], ['chazz', 'ac_jardim', 'no jardim'], ['alexis', 'ac_arena', 'na arena'], ['jaden', 'ac_torre', 'no alto da torre']];
+export const ecoAtual = (save, H) => (H.missoes?.ac_penumbra === 'ativa' ? ECOS.find(([k]) => !save?.vitorias?.['ac_eco_' + k]) || null : null);
+export const PERDA_PENUMBRA = 100;
+export const noPenumbra = (op) => /^ac_(eco_|sombra|elias)/.test(op);
+export const noiteAc = (save, H) => !!ecoAtual(save, H) || ['sombra', 'diretor', 'final'].includes(passoAc(save, H)); // da meia-noite até o relógio voltar
 
 /* ---------- lugares ---------- */
 export const TELAS_AC = {
-  ac_portao: { nome: 'Portão da Serra', espaco: [6, 74, 234, 154], saidas: [{ b: 'n', para: 'ac_patio', trava: 'acPortao' }], bloq: [{ x: 48, y: 74, rx: 46, ry: 6 }, { x: 192, y: 74, rx: 46, ry: 6 }],
-    obj: [{ id: 'acAviso', x: 196, y: 108, t: 'Quadro da Academia: "Aluno novo entra pela Ferrugem. Doze horas no Mostrador abrem a próxima casa. Faltas contam. Desculpas, não."' }, { id: 'acBanco1', x: 52, y: 120, t: 'Um banco com o nome de várias turmas riscado na madeira. Embaixo dele, algo brilha.', item: { moedas: 60 } }] },
+  ac_portao: { nome: 'Portão da Serra', espaco: [6, 74, 234, 154], saidas: [{ b: 'n', para: 'ac_patio', trava: 'acPortao' }, { x: 212, y: 148, para: 'ac_portao', viagem: true, rot: '⛴ Ilha', trava: 'acIlha' }], bloq: [{ x: 48, y: 74, rx: 46, ry: 6 }, { x: 192, y: 74, rx: 46, ry: 6 }],
+    obj: [{ id: 'acRelP', x: 140, y: 84, se: (c) => c.H.missoes?.ac_inter_conta === 'ativa' && !c.H.flags.relPortao, flag: 'relPortao', t: 'O relógio do portão. Você compara com o do ônibus dos visitantes: treze minutos de atraso.' }, { id: 'acAviso', x: 196, y: 108, t: 'Quadro da Academia: "Aluno novo entra pela Ferrugem. Doze horas no Mostrador abrem a próxima casa. Faltas contam. Desculpas, não."' }, { id: 'acBanco1', x: 52, y: 120, t: 'Um banco com o nome de várias turmas riscado na madeira. Embaixo dele, algo brilha.', item: { moedas: 60 } }] },
   ac_patio: { nome: 'Pátio do Relógio', espaco: [6, 72, 234, 154], bloq: [{ x: 120, y: 119, rx: 27, ry: 18 }, { x: 22, y: 126, rx: 15, ry: 9 }, { x: 218, y: 126, rx: 15, ry: 9 }],
     saidas: [{ b: 's', para: 'ac_portao', chega: [120, 80] }, { b: 'o', para: 'ac_ferrugem', chega: [228, 118] }, { b: 'l', para: 'ac_jardim', chega: [12, 120] }, { x: 55, y: 70, para: 'ac_sala', rot: 'Aula', chega: [120, 132] }, { x: 185, y: 70, para: 'ac_arena', rot: 'Arena', chega: [120, 142] }, { x: 120, y: 72, para: 'ac_torre', rot: 'Torre', chega: [120, 134], trava: 'acTorre' }],
-    obj: [{ id: 'acEstatua', x: 120, y: 142, t: '"Aos que aprenderam que perder também conta as horas." A placa está gasta, e um dos nomes foi lixado.' }, { id: 'acRelogio', x: 96, y: 78, se: (c) => !chegouEm(c, 'cerimonia'), t: 'O relógio da torre marca 11:47. Dizem que está assim há trinta anos.' }, { id: 'acTempero', x: 176, y: 146, se: (c) => c.H.missoes?.ac_cozinha === 'ativa' && !c.H.flags.ingTempero, flag: 'ingTempero', t: 'Num vaso perto do banco cresce o manjericão que o Caco pediu.' }] },
+    obj: [{ id: 'acOjA', x: 212, y: 146, se: (c) => c.H.missoes?.ac_inter_ojama === 'ativa' && !c.H.flags.ojA, flag: 'ojA', t: 'Embaixo da árvore há uma carta amarela. Você jura que ela piscou.' }, { id: 'acEstatua', x: 120, y: 142, t: '"Aos que aprenderam que perder também conta as horas." A placa está gasta, e um dos nomes foi lixado.' }, { id: 'acRelogio', x: 96, y: 78, se: (c) => !chegouEm(c, 'cerimonia'), t: 'O relógio da torre marca 11:47. Dizem que está assim há trinta anos.' }, { id: 'acTempero', x: 176, y: 146, se: (c) => c.H.missoes?.ac_cozinha === 'ativa' && !c.H.flags.ingTempero, flag: 'ingTempero', t: 'Num vaso perto do banco cresce o manjericão que o Caco pediu.' }] },
   ac_ferrugem: { nome: 'Casa Ferrugem', espaco: [6, 72, 234, 154], bloq: [{ x: 30, y: 97, rx: 18, ry: 8 }, { x: 154, y: 86, rx: 10, ry: 7 }, { x: 18, y: 146, rx: 16, ry: 8 }],
     saidas: [{ b: 'l', para: 'ac_patio', chega: [12, 112] }, { x: 116, y: 74, para: 'ac_quarto', rot: 'Quarto 7', chega: [120, 130] }, { x: 198, y: 74, para: 'ac_refeitorio', rot: 'Refeitório', chega: [120, 132] }],
-    obj: [{ id: 'acLenha', x: 34, y: 106, t: 'Lenha empilhada para o inverno. Alguém guardou uma carta entre as toras.', item: { carta: 'Giant Rat' } }, { id: 'acVaral', x: 190, y: 146, t: 'O varal da Ferrugem. Uma das meias tem um relógio bordado marcando 11:47.' }, { id: 'acOvo', x: 66, y: 146, se: (c) => c.H.missoes?.ac_cozinha === 'ativa' && !c.H.flags.ingOvo, flag: 'ingOvo', t: 'Atrás do arbusto, um ninho com os ovos caipiras do Caco.' }] },
+    obj: [{ id: 'acOjV', x: 224, y: 148, se: (c) => c.H.missoes?.ac_inter_ojama === 'ativa' && !c.H.flags.ojV, flag: 'ojV', t: 'Uma carta verde, presa no varal com um pregador. Parece confortável.' }, { id: 'acLenha', x: 34, y: 106, t: 'Lenha empilhada para o inverno. Alguém guardou uma carta entre as toras.', item: { carta: 'Giant Rat' } }, { id: 'acVaral', x: 190, y: 146, t: 'O varal da Ferrugem. Uma das meias tem um relógio bordado marcando 11:47.' }, { id: 'acOvo', x: 66, y: 146, se: (c) => c.H.missoes?.ac_cozinha === 'ativa' && !c.H.flags.ingOvo, flag: 'ingOvo', t: 'Atrás do arbusto, um ninho com os ovos caipiras do Caco.' }] },
   ac_quarto: { nome: 'Quarto 7', espaco: [46, 62, 198, 134], saidas: [{ x: 120, y: 137, para: 'ac_ferrugem', rot: 'Sair', chega: [116, 86] }], bloq: [{ x: 56, y: 74, rx: 18, ry: 18 }, { x: 140, y: 58, rx: 28, ry: 8 }, { x: 115, y: 122, rx: 10, ry: 6 }],
-    obj: [{ id: 'acMesa', x: 140, y: 66, t: 'A escrivaninha. No topo da pilha de cadernos do Téo está escrito: "Plano: não ter plano".' }, { id: 'acCaixa', x: 112, y: 126, t: 'A caixa da última turma do quarto. Dentro sobraram algumas moedas.', item: { moedas: 80 } }, { id: 'acCama', x: 74, y: 86, se: (c) => chegouEm(c, 'esquecido'), t: 'O calendário do Téo ao lado da cama. O dia de ontem está em branco, sem nada escrito.' }] },
+    obj: [{ id: 'acRelQ', x: 112, y: 64, se: (c) => c.H.missoes?.ac_inter_conta === 'ativa' && !c.H.flags.relQuarto, flag: 'relQuarto', t: 'O reloginho da parede do Quarto 7. O Téo acertou ontem. Já está treze minutos atrasado.' }, { id: 'acMesa', x: 140, y: 66, t: 'A escrivaninha. No topo da pilha de cadernos do Téo está escrito: "Plano: não ter plano".' }, { id: 'acCaixa', x: 112, y: 126, t: 'A caixa da última turma do quarto. Dentro sobraram algumas moedas.', item: { moedas: 80 } }, { id: 'acCama', x: 74, y: 86, se: (c) => chegouEm(c, 'esquecido'), t: 'O calendário do Téo ao lado da cama. O dia de ontem está em branco, sem nada escrito.' }] },
   ac_refeitorio: { nome: 'Refeitório', espaco: [20, 72, 220, 134], saidas: [{ x: 120, y: 137, para: 'ac_ferrugem', rot: 'Sair', chega: [198, 88] }], bloq: [{ x: 68, y: 106, rx: 38, ry: 13 }, { x: 172, y: 106, rx: 38, ry: 13 }],
     obj: [{ id: 'acQuadro', x: 48, y: 76, t: 'Cardápio: segunda, ensopado. Terça, ensopado de ontem. Quarta, surpresa (ensopado).' }, { id: 'acForno', x: 128, y: 74, se: (c) => chegouEm(c, 'pistas'), flag: 'pistaCozinha', t: 'O timer do forno parou às 11:47 da noite, com o pão ainda cru. O Caco jura que piscou os olhos e já era manhã.' }] },
   ac_sala: { nome: 'Sala de Aula', espaco: [20, 72, 220, 134], saidas: [{ x: 120, y: 137, para: 'ac_patio', rot: 'Sair', chega: [55, 84] }, { b: 'o', para: 'ac_biblioteca', chega: [212, 116] }], bloq: [{ x: 60, y: 96, rx: 34, ry: 6 }, { x: 180, y: 96, rx: 34, ry: 6 }, { x: 60, y: 122, rx: 34, ry: 6 }, { x: 180, y: 122, rx: 34, ry: 6 }],
-    obj: [{ id: 'acLousa', x: 120, y: 74, t: 'Na lousa: "Prioridade, corrente, fim da etapa. Quem sabe a hora de esperar já ganhou metade do duelo."' }, { id: 'acCarteira', x: 44, y: 126, t: 'Gravado na carteira: "E. N. esteve aqui. H. B. também." Tem uma carta presa embaixo do tampo.', item: { carta: 'Apprentice Magician' } }] },
+    obj: [{ id: 'acRelS', x: 196, y: 76, se: (c) => c.H.missoes?.ac_inter_conta === 'ativa' && !c.H.flags.relSala, flag: 'relSala', t: 'O relógio da sala de aula. Treze minutos atrás do que deveria.' }, { id: 'acLousa', x: 120, y: 74, t: 'Na lousa: "Prioridade, corrente, fim da etapa. Quem sabe a hora de esperar já ganhou metade do duelo."' }, { id: 'acCarteira', x: 44, y: 126, t: 'Gravado na carteira: "E. N. esteve aqui. H. B. também." Tem uma carta presa embaixo do tampo.', item: { carta: 'Apprentice Magician' } }] },
   ac_arena: { nome: 'Arena Meridiana', espaco: [12, 62, 228, 146], saidas: [{ x: 120, y: 149, para: 'ac_patio', rot: 'Sair', chega: [185, 84] }], bloq: [{ x: 32, y: 96, rx: 12, ry: 8 }, { x: 208, y: 96, rx: 12, ry: 8 }],
     obj: [{ id: 'acMostrador', x: 120, y: 74, t: 'O chão da arena é um mostrador de doze horas. Cada vitória oficial acende uma delas com o nome do aluno.' }] },
   ac_biblioteca: { nome: 'Biblioteca', espaco: [22, 62, 218, 134], saidas: [{ b: 'l', para: 'ac_sala', chega: [28, 108] }, { x: 120, y: 137, para: 'ac_patio', rot: 'Pátio', chega: [55, 84] }], bloq: [{ x: 121, y: 92, rx: 32, ry: 15 }, { x: 192, y: 110, rx: 23, ry: 8 }],
-    obj: [{ id: 'acEstante', x: 60, y: 64, t: '"História da Academia, volume 3". A página da turma de trinta anos atrás foi arrancada com cuidado.' }, { id: 'acPonto', x: 192, y: 122, se: (c) => chegouEm(c, 'pistas'), flag: 'pistaLivro', t: 'O livro de ponto noturno. Toda noite, às 11:47, a mesma assinatura: "S., zeladoria". A tinta dessa linha é sempre mais velha que a das outras.' }, { id: 'acLivros', x: 176, y: 64, t: 'Entre dois livros de regras, um marcador de página bem usado.', item: { carta: 'Book of Secret Arts' } }] },
+    obj: [{ id: 'acOjP', x: 60, y: 126, se: (c) => c.H.missoes?.ac_inter_ojama === 'ativa' && !c.H.flags.ojP, flag: 'ojP', t: 'Uma carta preta servindo de marcador num romance. Ela estava no capítulo final.' }, { id: 'acEstante', x: 60, y: 64, t: '"História da Academia, volume 3". A página da turma de trinta anos atrás foi arrancada com cuidado.' }, { id: 'acPonto', x: 192, y: 122, se: (c) => chegouEm(c, 'pistas'), flag: 'pistaLivro', t: 'O livro de ponto noturno. Toda noite, às 11:47, a mesma assinatura: "S., zeladoria". A tinta dessa linha é sempre mais velha que a das outras.' }, { id: 'acLivros', x: 176, y: 64, t: 'Entre dois livros de regras, um marcador de página bem usado.', item: { carta: 'Book of Secret Arts' } }] },
   ac_jardim: { nome: 'Jardim', espaco: [6, 36, 234, 146], saidas: [{ b: 'o', para: 'ac_patio', chega: [228, 112] }, { b: 'n', para: 'ac_bruma', chega: [120, 148], trava: 'acBruma' }], bloq: [{ r: [-20, 0, 101, 99] }, { r: [139, 0, 260, 99] }],
     obj: [{ id: 'acLago', x: 74, y: 104, t: 'Pela cerca dá para ver o lago. As carpas nadam em círculos, sempre no sentido do relógio.' }, { id: 'acGrao', x: 176, y: 104, se: (c) => chegouEm(c, 'pistas'), flag: 'pistaEngrenagem', t: 'Embaixo da ampulheta há uma engrenagem de bronze, ainda morna, e pegadas de bota que vão até o pátio.' }, { id: 'acCogumelo', x: 72, y: 142, se: (c) => c.H.missoes?.ac_cozinha === 'ativa' && !c.H.flags.ingCogu, flag: 'ingCogu', t: 'Ao pé do banco crescem os cogumelos da receita. O Caco desenhou: "os de chapéu marrom, pelo amor de tudo".' }, { id: 'acBancoJ', x: 168, y: 140, t: 'Alguém esqueceu um saquinho de moedas no banco.', item: { moedas: 90 } }] },
   ac_torre: { nome: 'Torre do Relógio', espaco: [26, 66, 214, 134], saidas: [{ x: 120, y: 137, para: 'ac_patio', rot: 'Descer', chega: [120, 84] }], bloq: [{ x: 58, y: 113, rx: 34, ry: 23 }, { x: 191, y: 118, rx: 22, ry: 16 }],
@@ -99,23 +109,47 @@ export const TELAS_AC = {
 export const TRAVAS_AC = {
   acPortao: { aberta: (c) => chegouEm(c, 'casa'), falas: [L('iris', 'Calma aí! Ninguém passa do portão sem fazer o exame. Fale comigo primeiro.')] },
   acTorre: { aberta: (c) => chegouEm(c, 'final'), falas: [{ t: 'A porta da torre está trancada por fora, com três cadeados. Todos marcam 11:47.' }] },
+  acIlha: { aberta: (c) => c.H.missoes?.ac_inter === 'feita' && !noiteAc(c.save, c.H), falas: [{ t: 'O ônibus para a balsa só leva convidados. Quem sabe os visitantes te chamem, se vocês trocarem uns duelos. (À noite, durante a história, ele não sai.)' }] },
   acBruma: { aberta: (c) => chegouEm(c, 'fim'), falas: [{ t: 'O caminho leva à casa Bruma. Só entra quem completa doze horas no Mostrador.' }] },
 };
 const em = (...ps) => (c) => ps.includes(passoAc(c.save, c.H)), desde = (p) => (c) => chegouEm(c, p), torneio = ['inscricao', 'bento', 'bia', 'otto', 'nara'], cong = ['sombra'];
-const vivo = (f = () => true) => (c) => f(c) && !em(...cong)(c); // enquanto todos estão congelados, ninguém circula
+const vivo = (f = () => true) => (c) => f(c) && !em(...cong)(c) && !ecoAtual(c.save, c.H), eco = (k) => (c) => ecoAtual(c.save, c.H)?.[0] === k; // enquanto todos estão congelados, ninguém circula
 export const NPCS_AC = {
-  ac_portao: [{ id: 'iris', x: 120, y: 98, se: em('exame') }, { id: 'al0', v: ALUNOS[0], x: 70, y: 138, se: vivo(desde('primeiros')), gen: [1, 6], semente: 1 }],
+  ac_portao: [{ id: 'iris', x: 120, y: 98, se: em('exame') }, { id: 'visitante', x: 170, y: 132, se: vivo(desde('primeiros')), gen: [2, 8], semente: 7 }, { id: 'al0', v: ALUNOS[0], x: 70, y: 138, se: vivo(desde('primeiros')), gen: [1, 6], semente: 1 }],
   ac_patio: [{ id: 'simao', x: 70, y: 112, se: vivo(desde('aula')) }, { id: 'horacio', x: 146, y: 88, se: em('diretor', 'final') }, { id: 'nara', x: 184, y: 104, se: (c) => em('casa', 'aula', 'primeiros', 'esquecido')(c) }, { id: 'al1', v: ALUNOS[1], x: 90, y: 146, se: vivo(desde('primeiros')), gen: [1, 7], semente: 2 }, { id: 'al2', v: ALUNOS[2], x: 160, y: 140, se: vivo(desde('simao')), gen: [2, 9], semente: 3 }],
   ac_ferrugem: [{ id: 'teo', x: 96, y: 108, se: vivo(em('aula', 'primeiros', 'horas')) }, { id: 'al3', v: ALUNOS[3], x: 178, y: 118, se: vivo(desde('primeiros')), gen: [1, 6], semente: 4 }],
   ac_quarto: [{ id: 'teo', x: 146, y: 98, se: vivo((c) => !em('exame', 'aula', 'primeiros', 'horas', ...torneio, 'cerimonia')(c)) }],
-  ac_refeitorio: [{ id: 'caco', x: 176, y: 76, se: vivo() }],
-  ac_sala: [{ id: 'iris', x: 120, y: 80, se: vivo((c) => !em('exame', ...torneio, 'cerimonia')(c)) }],
-  ac_biblioteca: [{ id: 'livia', x: 152, y: 80, se: vivo((c) => !em('cerimonia', 'fim')(c)) }],
-  ac_arena: [{ id: 'iris', x: 120, y: 80, se: em(...torneio, 'cerimonia') }, { id: 'horacio', x: 146, y: 82, se: em('cerimonia', 'fim') }, { id: 'teo', x: 62, y: 74, se: em(...torneio, 'cerimonia') }, { id: 'livia', x: 178, y: 74, se: em('cerimonia') }, { id: 'bento', x: 48, y: 120, se: vivo(desde('horas')) }, { id: 'bia', x: 86, y: 140, se: vivo(desde('horas')) }, { id: 'otto', x: 192, y: 120, se: vivo(desde('horas')) }, { id: 'nara', x: 154, y: 140, se: vivo(desde('pistas')) }, { id: 'al4', v: ALUNOS[4], x: 204, y: 76, se: vivo(desde('simao')), gen: [2, 10], semente: 5 }],
-  ac_jardim: [{ id: 'elias', x: 120, y: 74, se: em('sombra') }, { id: 'al5', v: ALUNOS[5], x: 196, y: 126, se: vivo(desde('esquecido')), gen: [2, 8], semente: 6 }, { id: 'gato', x: 46, y: 130, se: vivo((c) => c.H.missoes?.ac_gato === 'ativa' || c.H.missoes?.ac_gato === 'feita') }],
-  ac_torre: [{ id: 'elias', x: 120, y: 84, se: em('final') }],
-  ac_bruma: [{ id: 'livia', x: 96, y: 112, se: desde('fim') }],
+  ac_refeitorio: [{ id: 'jaden', x: 74, y: 86, se: vivo(desde('primeiros')) }, { id: 'caco', x: 176, y: 76, se: vivo() }],
+  ac_sala: [{ id: 'alexis', x: 186, y: 84, se: vivo((c) => desde('primeiros')(c) && !em(...torneio)(c)) }, { id: 'iris', x: 120, y: 80, se: vivo((c) => !em('exame', ...torneio, 'cerimonia')(c)) }],
+  ac_biblioteca: [{ id: 'eco_nara', eco: 'nara', x: 152, y: 120, se: eco('nara') }, { id: 'livia', x: 152, y: 80, se: vivo((c) => !em('cerimonia', 'fim')(c)) }],
+  ac_arena: [{ id: 'eco_alexis', eco: 'alexis', x: 120, y: 104, se: eco('alexis') }, { id: 'alexis', x: 212, y: 142, se: em(...torneio) }, { id: 'chazz', x: 28, y: 142, se: em(...torneio) }, { id: 'iris', x: 120, y: 80, se: em(...torneio, 'cerimonia') }, { id: 'horacio', x: 146, y: 82, se: vivo(em('cerimonia', 'fim')) }, { id: 'teo', x: 62, y: 74, se: em(...torneio, 'cerimonia') }, { id: 'livia', x: 178, y: 74, se: em('cerimonia') }, { id: 'bento', x: 48, y: 120, se: vivo(desde('horas')) }, { id: 'bia', x: 86, y: 140, se: vivo(desde('horas')) }, { id: 'otto', x: 192, y: 120, se: vivo(desde('horas')) }, { id: 'nara', x: 154, y: 140, se: vivo(desde('pistas')) }, { id: 'al4', v: ALUNOS[4], x: 204, y: 76, se: vivo(desde('simao')), gen: [2, 10], semente: 5 }],
+  ac_jardim: [{ id: 'eco_chazz', eco: 'chazz', x: 120, y: 84, se: eco('chazz') }, { id: 'chazz', x: 152, y: 114, se: vivo((c) => desde('primeiros')(c) && !em(...torneio)(c)) }, { id: 'elias', x: 120, y: 74, se: em('sombra') }, { id: 'al5', v: ALUNOS[5], x: 196, y: 126, se: vivo(desde('esquecido')), gen: [2, 8], semente: 6 }, { id: 'gato', x: 46, y: 130, se: vivo((c) => c.H.missoes?.ac_gato === 'ativa' || c.H.missoes?.ac_gato === 'feita') }],
+  ac_torre: [{ id: 'eco_jaden', eco: 'jaden', x: 120, y: 88, se: eco('jaden') }, { id: 'elias', x: 120, y: 84, se: em('final') }],
+  ac_bruma: [{ id: 'livia', x: 96, y: 112, se: vivo(desde('fim')) }],
 };
+
+/* ---------- a ilha dos visitantes (cenários enviados pelo dono do jogo; textos próprios) ---------- */
+export const periodo = (h = new Date().getHours()) => (h >= 6 && h < 17 ? 'd' : h >= 17 && h < 19 ? 't' : 'n');
+export const NOME_PERIODO = { d: 'Dia', t: 'Entardecer', n: 'Noite' };
+/** x e y: posição do marcador no mapa panorâmico, em %. */
+export const ILHA_GX = [
+  { id: 'porto', nome: 'Porto', x: 11, y: 76, porto: true, chegada: [{ t: 'A balsa encosta. Do cais dá para ver a ilha inteira: mata fechada, um domo enorme e um vulcão fingindo que dorme.' }] },
+  { id: 'farol', nome: 'Farol', x: 4, y: 90, farm: [3, 7], acha: { t: 'No degrau mais alto, uma garrafa com um bilhete: "Para quem subiu até aqui". Dentro, moedas.', moedas: 120 }, chegada: [{ t: 'O farol gira devagar. É o único relógio da ilha que ninguém nunca precisou acertar.' }] },
+  { id: 'alojamento', nome: 'Alojamento', x: 31, y: 72, npcs: ['jaden', 'syrus'], chegada: [L('jaden', 'Bem-vindo ao nosso palácio! Cuidado com o terceiro degrau. E com o quarto.', 1), L('syrus', 'E com o corrimão.', 3)] },
+  { id: 'refeitorio', nome: 'Cantina', x: 36, y: 92, farm: [3, 7], chegada: [{ t: 'Cheiro de peixe frito e barulho de baralho. Metade das mesas virou mesa de duelo.' }] },
+  { id: 'arena', nome: 'Arena do Domo', x: 47, y: 62, farm: [6, 10], chegada: [{ t: 'O teto se abre como um olho. A arquibancada vazia ecoa até o barulho das suas cartas.' }] },
+  { id: 'biblioteca', nome: 'Biblioteca', x: 53, y: 80, npcs: ['bastion'], chegada: [L('bastion', 'Sente em qualquer lugar. Exceto naquele. Aquele tem a minha equação embaixo.', 1)] },
+  { id: 'loja', nome: 'Loja da ilha', x: 43, y: 40, loja: true, chegada: [{ t: 'Prateleiras cheias de pacotes. Uma plaquinha avisa: "Não aceitamos devolução de monstro fraco".' }] },
+  { id: 'mansao', nome: 'Mansão Azul', x: 63, y: 86, npcs: ['chazz'], farm: [5, 9], chegada: [L('chazz', 'Finalmente um lugar com cadeiras à minha altura. Limpe os pés.', 1)] },
+  { id: 'praia', nome: 'Praia', x: 24, y: 94, npcs: ['alexis'], chegada: [L('alexis', 'Venho aqui para pensar. O mar também repete a mesma jogada, mas nunca do mesmo jeito.')] },
+  { id: 'lago', nome: 'Lago', x: 41, y: 78, farm: [4, 8], acha: { t: 'Uma carta seca ao sol, presa por uma pedra. Alguém pescou e não quis.', carta: 'The Legendary Fisherman' }, chegada: [{ t: 'A água está tão parada que você vê a sua mão de cartas de cabeça para baixo.' }] },
+  { id: 'poco', nome: 'Poço velho', x: 57, y: 60, acha: { t: 'Você joga uma moeda. Lá de baixo alguém, ou alguma coisa, devolve várias.', moedas: 150 }, chegada: [{ t: 'Um poço seco no meio da mata. Se você se inclina, ouve um eco que não repete exatamente o que você disse.' }] },
+  { id: 'coliseu', nome: 'Coliseu', x: 72, y: 70, farm: [7, 10], chegada: [{ t: 'Pedra antiga, areia fofa e marcas de mil duelos. Aqui todo mundo joga mais sério.' }] },
+  { id: 'circulo', nome: 'Círculo de pedra', x: 67, y: 46, farm: [7, 10], chegada: [{ t: 'Um tabuleiro gigante, gravado no chão muito antes de existirem cartas.' }] },
+  { id: 'caverna', nome: 'Caverna', x: 80, y: 60, farm: [8, 10], acha: { t: 'Atrás de uma rocha azulada, uma carta embrulhada em pano.', carta: 'Guardian Sphinx' }, chegada: [{ t: 'O ar é frio e cheira a chuva antiga. Seus passos chegam antes de você.' }] },
+  { id: 'cratera', nome: 'Vulcão', x: 88, y: 42, farm: [9, 10], chegada: [{ t: 'O chão está morno. Dizem que quem vence um duelo aqui em cima volta com a voz mais firme.' }] },
+];
+export const visitados = (H) => ILHA_GX.filter((n) => H.flags['gx_' + n.id]).length;
 
 /* ---------- falas de duelo ---------- */
 export const DUELISTAS_AC = {
@@ -132,6 +166,15 @@ export const DUELISTAS_AC = {
   ac_elias: { antes: ['Bem-vindo ao último dia de aula. Ele nunca acaba.', 'Se você vencer, o relógio anda e tudo isto vira passado. Se eu vencer, ninguém nunca mais precisa ir embora.'], vence: ['Doze. Eu tinha esquecido o som…'], perde: ['Mais uma volta do ponteiro, e você ainda está aqui. Viu? Não é tão ruim.'], revanche: 'Agora eu duelo com o relógio andando. É mais difícil. É melhor.' },
   ac_iris: { antes: ['Deck de prova é uma coisa. Este aqui é o meu. Boa sorte.'], vence: ['Nota dez. E olha que eu não dou dez.'], perde: ['Anote o que deu errado. Na próxima, traga a lista resolvida.'], revanche: 'Aula prática, então. Sem caderno.' },
   ac_horacio: { antes: ['Um diretor não deveria duelar com alunos. Mas eu perdi trinta anos sendo só diretor.'], vence: ['O Elias ia gostar de você. Aliás, gosta. Ele me disse.'], perde: ['A experiência ainda serve para alguma coisa! Volte quando quiser.'], revanche: 'Meu chá pode esperar. Vamos?' },
+  ac_jaden: { antes: ['Finalmente! Desde que desci do ônibus eu só queria isso.', 'Meus heróis já estão acordados. Eu, quase. Vamos nessa!'], vence: ['Que duelo! Perdi e tô sorrindo, olha só. Isso é bom sinal.'], perde: ['Essa foi demais! Você quase virou no final. De novo?'], revanche: 'Mais um? Você leu meu pensamento!' },
+  ac_syrus: { antes: ['Comigo? Tem certeza? O Jaden é mais… tá. Tá bom. Eu consigo.'], vence: ['Eu sabia que ia… não, espera. Eu cheguei perto, não cheguei?'], perde: ['Eu ganhei? EU GANHEI! Alguém viu? Alguém tem que ter visto!'], revanche: 'De novo? Dessa vez eu nem estou tremendo. Quase.' },
+  ac_alexis: { antes: ['Vi como você duela. Você ataca quando está nervoso. Vamos ver se percebe isso.'], vence: ['Você esperou a hora certa. Eu não esperava que você esperasse.'], perde: ['Bom duelo. Pense no turno em que você teve pressa. Foi ali.'], revanche: 'Aceito. Mostre o que mudou desde a última vez.' },
+  ac_bastion: { antes: ['Pelos meus cálculos, este duelo dura nove turnos. Podemos conferir?'], vence: ['Onze turnos e uma derrota. Preciso refazer a fórmula… com você dentro dela.'], perde: ['Nove turnos. A matemática é uma ótima parceira.'], revanche: 'Tenho uma equação nova. Você se importa de ser a variável?' },
+  ac_chazz: { antes: ['Você tem noção de quem está na sua frente? Não? Vai ter.', 'E se aparecer algum monstrinho amarelo na mesa, você não viu nada.'], vence: ['Foi o sol no meu olho. Está nublado? Então foi a nuvem.'], perde: ['Isso é o normal. Pode agradecer pela aula.'], revanche: 'Voltou? Coragem ou falta de memória. Aqui, os dois são possíveis.' },
+  ac_eco_nara: { antes: ['Eu nunca perdi. Aqui, ninguém pode me provar o contrário.', 'Na Penumbra quem cai deixa um pedaço para trás. Cuidado com o que você trouxe.'], vence: ['Então… aconteceu mesmo. Eu perdi. E o mundo continuou.'], perde: ['Mais um minuto seu que agora é meu.'], revanche: 'O minuto ainda está aberto.' },
+  ac_eco_chazz: { antes: ['Sem plateia. Sem ninguém para rir de mim. Perfeito.', 'Aqui eu sou exatamente o que eu digo que sou.'], vence: ['Que lugar vazio. Eu nem tinha para quem contar que ganhei.'], perde: ['Olhe em volta. Ninguém viu você cair. Ninguém nunca vê.'], revanche: 'Volte. O silêncio cansa.' },
+  ac_eco_alexis: { antes: ['Você demorou treze minutos. Aqui, é tudo o que existe.', 'Não vou avisar sobre os seus erros. Isso quem fazia era a outra.'], vence: ['Você também sente falta dela falando, não é?'], perde: ['Eu vi o erro três turnos antes. Não disse nada.'], revanche: 'De novo. Em silêncio.' },
+  ac_eco_jaden: { antes: ['Duelo. Fase de compra. Fase principal. Fim. É só isso, não é?', 'Eu lembro que era divertido. Não lembro como.'], vence: ['Espera. Essa última jogada… ha. Ha! Foi incrível!'], perde: ['Você perdeu. Eu ganhei. Não senti nada.'], revanche: 'Mais um. Talvez neste eu lembre.' },
   genAC: { antes: ['Duelo oficial? Vale hora no Mostrador!'], vence: ['Lá se foi minha hora… Bom duelo!'], perde: ['Mais uma hora para a minha casa!'], revanche: 'De novo?' },
 };
 
@@ -174,6 +217,32 @@ export const FALAS_AC = {
     if (p === 'diretor' || p === 'final') return [L('simao', 'Você está com a chave dele… Então é hoje. Leve um casaco. Faz frio lá em cima.')];
     if (p === 'fim') return null;
     return [L('simao', 'Eu assino o ponto às 11:47 para que alguém se lembre dele. É só isso. Era só isso.')];
+  },
+  jaden: (c) => {
+    const p = passoAc(c.save, c.H);
+    if (p === 'esquecido' || p === 'pistas') return [L('jaden', 'Sabe o que é estranho? Meu relógio diz que eu jantei às oito. O do Syrus diz oito e treze. A gente jantou junto.', 3), L('syrus', 'Eu falei que não era o meu que estava errado!', 2)];
+    if (p === 'simao') return [L('jaden', 'O zelador? Ele me deu um cobertor ontem. Vai com calma, acho que ele só está triste.')];
+    if (['horas', ...torneio].includes(p)) return [L('jaden', 'Visitante não pode entrar no torneio. Injusto! Mas pode torcer. E torcer alto pode?', 1), L('syrus', 'O Téo já me ensinou o grito de vocês. Estou ensaiando.', 1)];
+    if (p === 'diretor' || p === 'final') return [L('jaden', 'Então alguém parou o relógio porque a escola era boa demais… Dá até para entender. Mas duelo que não acaba não tem graça.', 3), L('jaden', 'Vai lá. E se diverte, viu? É assim que se ganha.', 1)];
+    if (p === 'cerimonia') return [L('jaden', 'O relógio andou! Quer dizer que tem jantar na hora certa!', 1)];
+    if (p === 'fim') return [L('jaden', 'A gente volta para casa no fim da semana. Ou na outra. O Caco disse que eu posso ficar até acabar o ensopado.', 1)];
+    return [L('jaden', 'Já provou o ensopado daqui? É a melhor academia do mundo e eu ainda nem vi as salas.', 1), L('syrus', 'As salas ficam no pátio, Jaden. A gente chegou faz dois dias.')];
+  },
+  alexis: (c) => {
+    const p = passoAc(c.save, c.H);
+    if (p === 'esquecido' || p === 'pistas') return [L('alexis', 'Ninguém aqui repara no relógio parado. Quando todo mundo desvia o olhar da mesma coisa, é ali que eu olho.'), L('bastion', 'Medi três noites seguidas. Faltam treze minutos em cada uma.', 3)];
+    if (['horas', ...torneio].includes(p)) return [L('alexis', 'Preste atenção na Nara. Ela só levanta os olhos da mão quando já decidiu.'), L('bastion', 'Eu daria 41% para você. Ontem eram 30.', 1)];
+    if (p === 'diretor' || p === 'final') return [L('alexis', 'Ele não é um vilão. É alguém que não soube se despedir. Lembre disso lá em cima.')];
+    if (p === 'fim') return [L('alexis', 'Você devolveu trinta anos a um desconhecido. Isso não cabe em placar nenhum.', 1)];
+    return [L('alexis', 'A professora Íris nos deixou assistir às aulas. Ela explica melhor que a maioria.'), L('bastion', 'E deixa usar a lousa. Eu já preenchi a metade dela.', 1)];
+  },
+  chazz: (c) => {
+    const p = passoAc(c.save, c.H);
+    if (p === 'esquecido' || p === 'pistas') return [L('chazz', 'Alguém roubou treze minutos do meu sono de beleza. Quando eu descobrir quem foi, vai ouvir.', 2)];
+    if (torneio.includes(p) || p === 'horas') return [L('chazz', 'Um torneio sem mim é um ensaio. Mas vá, ganhe. Assim eu ganho de quem ganhou.', 1)];
+    if (p === 'diretor' || p === 'final') return [L('chazz', 'Eu não estava com medo ontem à noite. Eu estava parado. Todo mundo estava parado!', 3)];
+    if (p === 'fim') return [L('chazz', 'Você foi… aceitável. Não repita isso para ninguém.')];
+    return [L('chazz', 'Uma academia inteira e nenhuma poltrona. Eu estou de pé num jardim. De pé!', 2)];
   },
   caco: (c) => (passoAc(c.save, c.H) === 'casa' ? [L('caco', 'Carne nova na Ferrugem! Digo, gente nova. Passa no Quarto 7 e depois volta pra comer.')] : null),
   gato: () => [L('gato', 'Mrrrau.'), { t: 'O Pêndulo balança o rabo de um lado para o outro. Tic, tac.' }],
@@ -226,6 +295,35 @@ export const MISSOES_AC = [
     objetivo: () => 'Vença o Diretor Horácio na arena.', duelo: { npc: 'horacio', op: 'ac_horacio' }, pronta: (c) => vit(c, 'ac_horacio') >= 1,
     fim: [L('horacio', 'Magnífico! Estas cartas estavam na gaveta esperando alguém que as usasse.')], premio: { moedas: 800, cartas: ['Skilled Dark Magician', 'Skilled Dark Magician', 'Gemini Elf', 'Tsukuyomi'] } },
 ];
+MISSOES_AC.push(
+  { id: 'ac_inter', titulo: 'Semana de intercâmbio', quem: 'jaden', cap: 10, disponivel: desde('primeiros'),
+    oferta: [L('jaden', 'Ideia! Intercâmbio é para trocar, certo? Então vamos trocar duelos!', 1), L('syrus', 'Ele quer dizer que você duela comigo e depois com ele. Eu primeiro. Por quê eu primeiro?', 3)],
+    objetivo: (c) => `Vença ${[!vit(c, 'ac_syrus') && 'o Syrus', !vit(c, 'ac_jaden') && 'o Jaden'].filter(Boolean).join(' e ') || 'os dois'}, no refeitório.`, pronta: (c) => !!vit(c, 'ac_syrus') && !!vit(c, 'ac_jaden'),
+    fim: [L('jaden', 'Pega! Estas aqui funcionam melhor juntas. Que nem gente.', 1), L('syrus', 'Ele ensaiou essa frase.'), L('jaden', 'E agora é a nossa vez de receber visita! Tem um ônibus no portão que vai até a balsa. Vem conhecer a nossa ilha!', 1)], premio: { moedas: 250, cartas: ['Elemental HERO Avian', 'Elemental HERO Burstinatrix', 'Polymerization', 'Elemental HERO Flame Wingman'] } },
+  { id: 'ac_inter_conta', titulo: 'Os treze minutos', quem: 'alexis', cap: 10, disponivel: desde('esquecido'),
+    oferta: [L('bastion', 'Preciso de dados. Três relógios, três lugares, a mesma hora.'), L('alexis', 'O do quarto da Ferrugem, o da sala de aula e o do portão. Você circula sem chamar atenção, nós não.')],
+    objetivo: (c) => `Anote a hora de três relógios (${['relQuarto', 'relSala', 'relPortao'].filter((k) => c.H.flags[k]).length}/3): ${[!c.H.flags.relQuarto && 'Quarto 7', !c.H.flags.relSala && 'sala de aula', !c.H.flags.relPortao && 'portão'].filter(Boolean).join(', ') || 'pronto'}.`,
+    pronta: (c) => ['relQuarto', 'relSala', 'relPortao'].every((k) => c.H.flags[k]),
+    fim: [L('bastion', 'Todos atrasados treze minutos. Um relógio erra. Três relógios testemunham.', 3), L('alexis', 'De 11:47 até a meia-noite. É esse o pedaço que falta. Fique com isto, você vai precisar.')], premio: { moedas: 250, cartas: ['Alpha The Magnet Warrior', 'Beta The Magnet Warrior', 'Gamma The Magnet Warrior', 'Valkyrion the Magna Warrior'] } },
+  { id: 'ac_inter_ojama', titulo: 'Não são meus', quem: 'chazz', cap: 10, disponivel: desde('esquecido'),
+    oferta: [L('chazz', 'Escuta. Três cartas voaram da minha mala. Não são minhas. Mas eu quero de volta.', 2), L('chazz', 'Uma amarela, uma verde e uma preta. Se elas falarem com você, não responda.', 3)],
+    objetivo: (c) => `Ache as três cartas do Chazz (${['ojA', 'ojV', 'ojP'].filter((k) => c.H.flags[k]).length}/3): ${[!c.H.flags.ojA && 'pátio', !c.H.flags.ojV && 'casa Ferrugem', !c.H.flags.ojP && 'biblioteca'].filter(Boolean).join(', ') || 'pronto'}.`,
+    pronta: (c) => ['ojA', 'ojV', 'ojP'].every((k) => c.H.flags[k]),
+    fim: [L('chazz', 'Vocês três! Digo… nada. Eu não falei com ninguém.', 3), L('chazz', 'Leve estas cópias. Eu tenho sobrando. Infelizmente.')], premio: { moedas: 250, cartas: ['Ojama Yellow', 'Ojama Green', 'Ojama Black', 'Ojama Delta Hurricane!!', 'Ojama King'] } },
+  { id: 'ac_inter_fim', titulo: 'Último duelo antes do ônibus', quem: 'jaden', cap: 10, disponivel: (c) => chegouEm(c, 'fim') && VISITANTES.every((k) => vit(c, 'ac_' + k)) && c.H.missoes?.ac_inter === 'feita',
+    oferta: [L('jaden', 'O ônibus sai amanhã. Então hoje a gente duela como se o relógio tivesse parado.', 1), L('jaden', 'Mas sem parar o relógio. Combinado?')],
+    objetivo: () => 'Vença o Jaden mais uma vez, no refeitório.', duelo: { npc: 'jaden', op: 'ac_jaden' }, pronta: (c) => vit(c, 'ac_jaden') >= 2,
+    fim: [L('jaden', 'Esse eu vou lembrar para sempre. E ninguém roubou nem um minuto dele.', 1), L('alexis', 'Escreva para nós. De preferência com a data certa.', 1), L('chazz', 'E treine. Eu volto para ganhar de você no auge.')], premio: { moedas: 800, cartas: ['Elemental HERO Sparkman', 'Elemental HERO Clayman', 'Elemental HERO Thunder Giant', 'Armed Dragon LV5'] } },
+  { id: 'ac_postais', titulo: 'Cartões-postais da ilha', quem: 'jaden', cap: 10, disponivel: (c) => c.H.missoes?.ac_inter === 'feita',
+    oferta: [L('jaden', 'Regra de visita: tem que conhecer tudo! O Syrus fez um mapa. Ficou… criativo.', 1), L('syrus', 'São quinze lugares. Eu carimbo cada um. Trouxe o carimbo de casa.')],
+    objetivo: (c) => `Visite os lugares da ilha dos visitantes (${visitados(c.H)}/${ILHA_GX.length}). O ônibus sai do Portão da Serra.`, pronta: (c) => visitados(c.H) >= ILHA_GX.length,
+    fim: [L('syrus', 'Quinze carimbos! Ninguém nunca completou. Nem o Jaden, e ele mora lá.', 1)], premio: { moedas: 400, cartas: ['Elemental HERO Sparkman', 'Mage Power'] } },
+  { id: 'ac_penumbra', titulo: 'Duelos na Penumbra', quem: 'alexis', cap: 10, disponivel: (c) => chegouEm(c, 'fim') && VISITANTES.every((k) => vit(c, 'ac_' + k)) && ['ac_inter', 'ac_inter_conta'].every((k) => c.H.missoes?.[k] === 'feita'),
+    oferta: [L('bastion', 'O relógio voltou a andar, mas a conta não fecha. Trinta anos de minutos roubados. Para onde eles foram?', 3), L('alexis', 'Para lugar nenhum. Ainda estão aqui. Toda noite, às 11:47, uma porta se abre… e do outro lado tem alguém com o meu rosto.', 3), L('bastion', 'Chamei de Penumbra. Um lugar feito só de minutos perdidos. Quem perde um duelo lá dentro deixa algo para trás.'), L('alexis', 'Já perderam pedaços a Nara, o Chazz, eu e o Jaden. Ele não riu nenhuma vez hoje. Nenhuma.', 2)],
+    objetivo: (c) => { const e = ecoAtual(c.save, c.H), n = ECOS.filter(([k]) => vit(c, 'ac_eco_' + k)).length; return e ? `Penumbra (${n}/4): enfrente o ${NOMES_AC['eco_' + e[0]]} ${e[2]}. Quem perde deixa ${PERDA_PENUMBRA} moedas para trás.` : 'Penumbra (4/4): conte à Alexis, na sala de aula.'; },
+    pronta: (c) => ECOS.every(([k]) => vit(c, 'ac_eco_' + k)),
+    fim: [L('jaden', 'Pessoal! Acordei com uma vontade de duelar! E de comer! Nessa ordem, ou não!', 1), L('alexis', 'Ele voltou. Todos voltamos. Eu… obrigada. Prefiro falar demais a falar de menos.', 1), L('chazz', 'Se alguém contar que eu te abracei, eu nego.', 3), L('bastion', 'Só um detalhe. A porta da Penumbra tinha marcas de giz do lado de dentro. Giz desta sala.', 2), { t: 'Alguém ensinou o Elias a parar o relógio. E essa pessoa continua dando aulas. (Continua na Temporada 2.)' }], premio: { moedas: 1200, cartas: ['Chaos Sorcerer', 'Dark Magician of Chaos', 'Elemental HERO Thunder Giant'] } },
+);
 export const PROVAS_AC = { ac_noturno: ['ac_simao', 1], ac_gemeos: ['ac_bia', 1] };
 
 /* ---------- cenas ---------- */
@@ -237,6 +335,8 @@ export const CENAS = {
   casa: (n) => [L('teo', 'GENTE! Digo, oi. Você existe! Fazia dois meses que essa cama tava vazia.', 1), L('teo', `Téo Marins, muito prazer. ${n}, né? Eu fico em cima. Eu ronco. A gente vai se dar bem.`), L('teo', 'Bem-vindo à Ferrugem: teto que pinga, comida boa e o pior aproveitamento do colégio há onze anos.'), L('eu', 'E por que o relógio da torre está parado?'), L('teo', 'Ninguém sabe! Quer dizer, uns dizem que é maldição, outros dizem que é falta de verba.'), L('teo', 'Corre, que a primeira aula é da Íris e ela tranca a porta.', 1), { t: 'Capítulo 2 · Primeira Semana' }],
   aulaInicio: [L('iris', 'Bom dia, Ferrugem. Hoje não tem duelo: tem regra. Metade das derrotas é regra que ninguém leu.'), L('iris', 'Três perguntas. Cada acerto vale moedas da cantina.')],
   aulaFim: [L('iris', 'Dever de casa: dois duelos oficiais. O Téo, que não estuda, e a Lívia, da Bruma, que não faz outra coisa.'), L('iris', 'Ele está na frente da casa. Ela, na biblioteca, pela porta à esquerda desta sala.')],
+  intercambio: [{ t: 'Uma buzina no portão. Um ônibus estacionou meio torto, e dele descem cinco alunos com malas demais.' }, L('jaden', 'Oi! Academia Meridiano, né? A gente veio para o intercâmbio! Cadê o refeitório?', 1), L('syrus', 'Jaden, a gente tem que se apresentar primeiro…', 3), L('alexis', 'Alexis Rhodes. Estes são Jaden, Syrus, Bastion e Chazz. Vamos passar uma temporada com vocês.'), L('chazz', 'Alguém leve minhas malas. Não? Ninguém? Que tipo de lugar é este?', 2), L('bastion', 'Curioso. O relógio da torre está treze minutos aquém da meia-noite. Alguém já mediu?'), L('iris', 'Visitantes! Aproveitem: cada duelo contra eles também vale hora no Mostrador, na primeira vitória.'), { t: 'Jaden e Syrus foram para o refeitório, Alexis e Bastion para a sala de aula, e o Chazz está no jardim.' }],
+  penumbra: [{ t: '23:47. O ponteiro dá um passo para trás. As luzes da Academia se apagam uma por uma.' }, { t: 'O ar fica violeta e pesado. Os corredores são os mesmos, mas a sua sombra anda meio segundo atrasada.' }, L('eu', 'A Penumbra…'), { t: 'Um duelo aqui dentro cobra um preço: quem perde deixa algo para trás.' }],
   primeirosFim: [{ t: 'Três horas acesas no Mostrador. Naquela noite você dorme com um sorriso… e com o ronco do Téo.' }, { t: 'No meio da madrugada, um único tic. Depois, nada.' }, { t: 'Capítulo 3 · Os Minutos Roubados' }],
   esquecido: [L('teo', 'E aí, colega! Pronto para o nosso duelo oficial de hoje?', 1), L('eu', 'Téo… a gente duelou ontem. Você perdeu a aposta.'), L('teo', 'Ontem? Ontem eu… hum. Que engraçado. Não tem nada ali.'), L('teo', 'Não tô brincando. É como se alguém tivesse passado uma borracha. E a vassoura tá na minha mão. Por que eu tô com uma vassoura?'), L('eu', 'Alguém está roubando tempo desta escola. E eu vou descobrir quem.'), L('teo', 'O Caco falou de um pão que não assou, a Lívia anda esquisita com um livro, e o jardim fica gelado de noite. Começa por aí!')],
   tresPistas: [{ t: 'O forno parado às 11:47. A assinatura "S., zeladoria". As pegadas de bota indo para o pátio.' }, L('eu', 'Seu Simão.')],

@@ -44,3 +44,10 @@ O código próprio (HTML, JS, Python, IA, história, missões e dados de campanh
 ## Academia Meridiano (original)
 
 História, personagens, casas, retratos (`img/retratos3.webp`) e cenários (`img/cen/ac_*.webp`) foram criados para este jogo. Os cenários são cenas 3D próprias renderizadas em 240x160 e os retratos são desenhos vetoriais próprios reduzidos para 64 px. Os geradores estão em `tools/academia/`.
+
+
+## Visitantes do intercâmbio
+
+Jaden, Alexis, Chazz, Bastion e Syrus são personagens de Yu-Gi-Oh! GX (Kazuki Takahashi / Konami) e **não** são originais deste jogo. As artes (`img/bustos.webp`, `img/retratos4.webp`, `img/visitantes.webp`) são recortes de folhas de Tag Force enviadas pelo dono do projeto, com sprites de mapa extraídos por metaldodomon (The Spriters Resource). `tools/academia/monta.py` só recorta e encaixa as peças. Falas e missões foram escritas para este jogo.
+
+Os cenários da ilha (`img/cen/gx_*.webp`) são recortes de Yu-Gi-Oh! GX Spirit Caller (Konami), enviados pelo dono do projeto. O mapa (`img/cen/gx_mapa_*.webp`) e o PDA do menu (`img/pda.webp`, `img/pda_icones.webp`) são recortes de imagens de Yu-Gi-Oh! GX Duel Academy (Konami), extraídas por Grave The Undead e enviadas pelo dono do projeto.

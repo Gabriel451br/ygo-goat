@@ -486,6 +486,31 @@ ACADEMIA = [
        ('Tsukuyomi', 1), ('Gemini Elf', 1), ('Magical Marionette', 1), ('Metamorphosis', 1), ('Spell Absorption', 1), ('Dust Tornado', 1), ('Magic Jammer', 1)], 1900,
        'Diretor da Academia Meridiano. Era o melhor amigo do Relojoeiro.', 16, extra=['Thousand-Eyes Restrict', 'Dark Paladin'], chefe=(10000, 6)),
 ]
+# Visitantes do intercâmbio (artes enviadas pelo dono do jogo; decks com as cartas que existem até 2005)
+ACADEMIA += [
+    ac('syrus', 'Syrus Truesdale', 3, ['Máquina'], [('Mechanicalchaser', 1), ('Cyber Raider', 1), ('Giga-Tech Wolf', 1), ('Dekoichi the Battlechanted Locomotive', 1), ('Heavy Mech Support Platform', 1),
+       ('7 Completed', 1), ('Limiter Removal', 1), ('Trap Hole', 1), ('Reinforcements', 1), ('Waboku', 1)], 1500, 'Visitante. Joga com máquinas e duvida de si mesmo, quase sempre sem motivo.', 4),
+    ac('bastion', 'Bastion Misawa', 6, ['Rocha', 'Trovão'], [('Alpha The Magnet Warrior', 1), ('Beta The Magnet Warrior', 1), ('Gamma The Magnet Warrior', 1), ('Valkyrion the Magna Warrior', 1), ('Giant Soldier of Stone', 2),
+       ('Guardian Sphinx', 1), ('Medusa Worm', 1), ('Sakuretsu Armor', 1), ('Trap Hole', 1), ('Dust Tornado', 1), ('Book of Moon', 1)], 1700, 'Visitante. Calcula o duelo inteiro antes de comprar a primeira carta.', 8),
+    ac('alexis', 'Alexis Rhodes', 6, ['Guerreiro', 'Fada'], [('Command Knight', 2), ('Warrior Lady of the Wasteland', 2), ('Amazoness Swords Woman', 1), ('Amazoness Paladin', 1), ('D.D. Warrior Lady', 1),
+       ('Shining Angel', 1), ('Reinforcement of the Army', 1), ('Fusion Sword Murasame Blade', 1), ('Trap Hole', 1), ('Sakuretsu Armor', 1), ('Dust Tornado', 1)], 1700, 'Visitante. Observa em silêncio, e quando fala, acerta.', 9),
+    ac('chazz', 'Chazz Princeton', 7, ['Dragão', 'Máquina', 'Besta'], [('Armed Dragon LV3', 2), ('Armed Dragon LV5', 2), ('Armed Dragon LV7', 1), ('Ojama Yellow', 1), ('Ojama Green', 1), ('Ojama Black', 1),
+       ('Ojama Delta Hurricane!!', 1), ('Polymerization', 1), ('X-Head Cannon', 1), ('Masked Dragon', 2), ('Level Up!', 1), ('Trap Hole', 1), ('Dust Tornado', 1)], 1800,
+       'Visitante. Exige respeito, dragões e uma cadeira melhor.', 11, extra=['Ojama King']),
+    ac('jaden', 'Jaden Yuki', 7, ['Guerreiro'], [('Elemental HERO Avian', 2), ('Elemental HERO Burstinatrix', 2), ('Elemental HERO Clayman', 2), ('Elemental HERO Sparkman', 3), ('Polymerization', 3), ('Reinforcement of the Army', 1),
+       ('Kuriboh', 1), ('The Warrior Returning Alive', 1), ('Marauding Captain', 1), ('Mage Power', 1), ('Trap Hole', 1), ('Dust Tornado', 1)], 1800,
+       'Visitante. Dorme na aula, come por três e só fica sério quando está se divertindo.', 11, extra=['Elemental HERO Flame Wingman', 'Elemental HERO Flame Wingman', 'Elemental HERO Thunder Giant', 'Elemental HERO Thunder Giant']),
+]
+# A Penumbra: ecos dos duelistas, feitos dos treze minutos roubados. Mesmo estilo de deck do dono, com apoio mais forte.
+def eco(k, nome, nivel, rec, bio, chefe, troca=()):
+    b = next(o for o in ACADEMIA if o['id'] == 'ac_' + k); fora = {t[0] for t in troca}
+    return ac('eco_' + k, nome, nivel, b['tipos'], [c for c in b['cartas'] if c[0] not in fora] + [('Skill Drain', 1), ('Dust Tornado', 1)][1:], b['teto'], bio, rec, extra=b['extra'], retrato='eco_' + k, chefe=chefe)
+ACADEMIA += [
+    eco('nara', 'Eco de Nara', 8, 15, 'A Nara que nunca perdeu. Ficou presa num minuto em que ainda era verdade.', (9000, 5)),
+    eco('chazz', 'Eco de Chazz', 8, 16, 'Só orgulho, sem o resto. O resto faz falta.', (9000, 5)),
+    eco('alexis', 'Eco de Alexis', 9, 17, 'O silêncio dela, sem a gentileza que existe por trás.', (9000, 6)),
+    eco('jaden', 'Eco de Jaden', 9, 18, 'Um duelista que esqueceu por que gostava de duelar.', (10000, 6)),
+]
 def montar_ac(o):
     base = montar(o); base['lp'], base['mao'] = o['chefe']; base['saga'] = 'academia'
     if o['id'] == 'ac_exame': base['ia'] = 1  # primeiro duelo do jogo para quem começa pela Academia

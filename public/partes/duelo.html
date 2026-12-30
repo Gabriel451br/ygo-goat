@@ -120,6 +120,9 @@ body.chefe{--ele:#ff3b6b;background:radial-gradient(120% 60% at 50% 40%,#43163f,
 #fim b{position:relative;font:800 clamp(50px,16vw,104px)/1 var(--ti);color:var(--fc);-webkit-text-stroke:2px #fff;text-shadow:0 7px 0 #000;animation:vf .5s cubic-bezier(.2,1.6,.4,1)}@keyframes vf{from{transform:scale(4);opacity:0}}
 .lvup{border:1px solid var(--gold);background:rgba(243,189,77,.1);border-radius:14px;padding:9px 12px;margin:9px 0}
 .row{display:flex;gap:9px;align-items:center}
+/* duelos na Penumbra: véu violeta e névoa lenta nas bordas, sem cobrir as cartas nem os toques */
+body.penumbra::after{content:"";position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(85% 60% at 50% 48%,transparent 52%,rgba(70,20,140,.55)),radial-gradient(60% 30% at 20% 104%,rgba(150,80,255,.38),transparent),radial-gradient(60% 30% at 85% -4%,rgba(150,80,255,.34),transparent);animation:penumbra 7s ease-in-out infinite alternate}
+@keyframes penumbra{from{opacity:.7}to{opacity:1}}@media (prefers-reduced-motion:reduce){body.penumbra::after{animation:none}}
 </style></head><body>
 <div id="app">
   <div class="lado ele" id="l1"><div class="ret" id="r1">?</div><div><div class="nm"><span id="opName">Oponente</span><span class="mao" id="info1"></span><span class="lp" id="lp1">8000</span></div><div class="vida"><b id="vb1"></b><i id="vi1"></i></div></div><button class="btn ic" id="btnMenu" aria-label="Opções do duelo">⚙</button></div>
@@ -198,7 +201,7 @@ if (opId) {
   if (oponente) oponente = comDif(volta === '/historia.html' ? reforcar(oponente, save) : oponente, difQ);
   const porId = new Map(pool.map((c) => [c.id, c]));
   if (!oponente || !save || validar(save.deck, save.colecao, porId).length || nivel(save) < (oponente.min || 0)) { ir(oponente && save && validar(save.deck, save.colecao, porId).length ? '/jogo.html?tab=deck' : volta); }
-  else { $('opName').textContent = oponente.nome; retratoPronto = retratoOp(); if (chefe()) document.body.classList.add('chefe'); }
+  else { $('opName').textContent = oponente.nome; retratoPronto = retratoOp(); if (chefe()) document.body.classList.add('chefe'); if (/^ac_(eco_|sombra|elias)/.test(opId)) document.body.classList.add('penumbra'); }
 }
 var retratoPronto;
 function chefe() { return !!oponente && ((oponente.lp || 8000) > 8000 || (oponente.mao || 5) > 5 || oponente.nivel >= 9); }

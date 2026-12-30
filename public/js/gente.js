@@ -4,8 +4,10 @@ import { folha as folhaBoneco } from '/js/boneco.js';
 const W = 24, H = 32;
 export const TAM = [W, H];
 const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-let pronto = null, folha, dados;
-export const carregarGente = () => (pronto ??= Promise.all([img('/img/gente.webp'), fetch('/img/gente.json').then((r) => r.json())]).then(([f, d]) => { folha = f; dados = d; }));
+let pronto = null, folha, dados, visit;
+// visitantes do intercâmbio: folha própria, 4 direções x 7 quadros (6 passos e parado), célula de 56x76
+const VISIT = { jaden: 0, alexis: 1, chazz: 2, visitante: 3 }, LIN = { down: 0, left: 1, up: 2, right: 3 }, VW = 56, VH = 76, VK = 0.54;
+export const carregarGente = () => (pronto ??= Promise.all([img('/img/gente.webp'), fetch('/img/gente.json').then((r) => r.json()), img('/img/visitantes.webp')]).then(([f, d, z]) => { folha = f; dados = d; visit = z; }));
 
 export { visualNovo, VISUAL0 } from '/js/boneco.js';
 const cache = new Map();
@@ -26,6 +28,11 @@ const doVisual = folhaBoneco;
 export const doNpc = (id) => tira(id === 'gato' ? dados.gato : dados.nomes[id] ?? dados.nomes.kenji);
 /** Desenha com os pés em (x, y). passo: null = parado. */
 export function desenhar(g, fonte, x, y, dir, passo = null, k = 1) {
+  if (visit && typeof fonte === 'string' && fonte in VISIT) {
+    const q = passo === null ? 6 : Math.floor(passo * 1.5) % 6, w = VW * VK * k, h = VH * VK * k;
+    g.fillStyle = 'rgba(8,10,24,.34)'; g.beginPath(); g.ellipse(x, y - 1, 7.5 * k, 2.6 * k, 0, 0, 7); g.fill();
+    g.drawImage(visit, q * VW, (VISIT[fonte] * 4 + (LIN[dir] ?? 0)) * VH, VW, VH, x - w / 2, y - h + 1, w, h); return;
+  }
   const t = typeof fonte === 'string' ? doNpc(fonte) : doVisual(fonte), lin = dir === 'down' ? 0 : dir === 'up' ? 6 : 3, f = lin + (passo === null ? 1 : [0, 1, 2, 1][Math.floor(passo) % 4]);
   g.fillStyle = 'rgba(8,10,24,.34)'; g.beginPath(); g.ellipse(x, y - 1, 7.5 * k, 2.6 * k, 0, 0, 7); g.fill();
   g.save(); g.translate(Math.round(x * 4) / 4, Math.round(y * 4) / 4); if (dir === 'right') g.scale(-1, 1); g.drawImage(t, f * W, 0, W, H, (-W / 2) * k, -(H - 1) * k, W * k, H * k); g.restore();

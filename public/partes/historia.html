@@ -45,9 +45,10 @@ html,body{height:100%;overflow:hidden}
 .no.feito .ret{border-color:var(--green)}.no.novo .ret{border-color:var(--gold);animation:nov 1.5s infinite}@keyframes nov{50%{box-shadow:0 0 0 2px #0a0d1d,0 0 20px 4px var(--gold)}}.no.trava .ret{filter:grayscale(1) brightness(.55)}
 #andante{position:absolute;width:42px;height:56px;margin:-52px 0 0 -21px;z-index:4;pointer-events:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.55))}
 #dlg{position:fixed;inset:0;z-index:20;display:none;background:#05060e center top/cover no-repeat}#dlg.on{display:block}
-#dlg .sombra{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 45%,rgba(8,10,24,.25),rgba(8,10,24,.72)),linear-gradient(180deg,transparent 45%,#070917 92%)}
+#dlg.foto{background-size:auto 68%;background-color:#070917}#dlg.foto .sombra{background:linear-gradient(180deg,rgba(7,9,23,.12) 0,transparent 30%,transparent 50%,#070917 68%)}
+#dlgRet .grupo{display:flex;justify-content:center;align-items:flex-end}#dlgRet .grupo button{border:0;background:none;padding:0;margin:0 -9px;cursor:pointer}#dlg .sombra{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 45%,rgba(8,10,24,.25),rgba(8,10,24,.72)),linear-gradient(180deg,transparent 45%,#070917 92%)}
 #dlgRet{position:absolute;left:50%;bottom:calc(var(--sa-bottom) + 212px);transform:translateX(-50%);filter:drop-shadow(0 10px 18px #000)}#dlgRet.troca{animation:entra .22s}@keyframes entra{from{transform:translate(-42%,0);opacity:0}}
-#dlgRet .mold{border-radius:18px;border:3px solid #fff;box-shadow:0 0 0 3px #0a0d1d,0 0 34px rgba(90,174,255,.5);overflow:hidden}
+#dlgRet .busto{margin-bottom:-26px;-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}#dlgRet .eco{filter:grayscale(.85) brightness(.6) contrast(1.2) sepia(.5) hue-rotate(215deg) saturate(3)}#dlgRet .mold{border-radius:18px;border:3px solid #fff;box-shadow:0 0 0 3px #0a0d1d,0 0 34px rgba(90,174,255,.5);overflow:hidden}
 #dlgBox{position:absolute;left:10px;right:10px;bottom:calc(var(--sa-bottom) + 12px);min-height:176px;max-width:640px;margin:0 auto;background:linear-gradient(180deg,rgba(33,40,73,.97),rgba(16,20,42,.98));border:1px solid #6b78bb;border-radius:20px;padding:18px 18px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 40px #000}
 #dlgNome{position:absolute;top:-17px;left:16px;background:linear-gradient(180deg,#ffd880,var(--gold));color:#2a1804;font:800 16px var(--ti);border-radius:10px;padding:5px 15px}
 #dlgTxt{font-size:17.5px;line-height:1.45;min-height:3.2em}#dlgOps{display:flex;flex-direction:column;gap:9px;margin-top:12px;max-height:46dvh;overflow:auto;padding-bottom:4px}
@@ -69,6 +70,12 @@ html,body{height:100%;overflow:hidden}
 .carta.nova::after{content:'NOVA';position:absolute;top:4px;left:4px;font:800 10px var(--ti);background:var(--jade);color:#06251f;border-radius:6px;padding:1px 5px}
 .starters{display:flex;flex-direction:column;gap:10px;margin-top:10px}.st{display:grid;grid-template-columns:74px 1fr;gap:13px;text-align:left;background:linear-gradient(160deg,var(--p2),var(--p1));border:1px solid var(--line);border-radius:16px;padding:11px;cursor:pointer;align-items:center}.st .carta{width:74px}
 .arq{display:grid;grid-template-columns:42px 1fr auto;gap:11px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:9px 11px;margin:7px 0;text-align:left;width:100%;cursor:pointer}.arq.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.arq.trava{opacity:.55;cursor:default}.arq .ic{font-size:27px;text-align:center}
+.gx{position:absolute;inset:0;display:flex;flex-direction:column}.gxMapa{flex:none;height:190px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-bottom:2px solid var(--line)}.gxArte{position:relative;height:100%;aspect-ratio:497/122;background-size:100% 100%}
+.gxPino{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:radial-gradient(circle,#fff 0 4px,#2f7fe0 5px 9px,#0a1230 10px 11px,transparent 12px);cursor:pointer}.gxPino.novo{background:radial-gradient(circle,#fff 0 4px,#f0902a 5px 9px,#0a1230 10px 11px,transparent 12px)}
+.gxGrade{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px 74px;align-content:start;grid-auto-rows:max-content}.gxLugar{position:relative;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:0 0 7px;color:inherit;text-align:center;overflow:hidden;cursor:pointer}.gxLugar span{display:block;aspect-ratio:88/60;background-size:cover;background-position:center;margin-bottom:5px}.gxLugar b{display:block;font:700 13.5px var(--ti)}.gxLugar small{display:block;font-size:11.5px;opacity:.75;padding:0 4px}.gxLugar i{position:absolute;top:5px;right:5px;font:800 13px var(--ti);background:var(--gold);color:#2a1804;border-radius:99px;padding:1px 8px}
+.pda{--u:3px;background:#cfe4d6 content-box!important;border-style:solid!important;border-color:transparent!important;border-width:calc(19*var(--u)) calc(13*var(--u)) calc(24*var(--u))!important;border-image:url(/img/pda.webp) 19 13 24 13 stretch!important;border-radius:0!important;padding:10px 8px 12px!important;width:calc(120*var(--u))!important;margin:0 auto;box-sizing:border-box;color:#12342a;image-rendering:pixelated;overflow:visible!important;max-height:none!important;box-shadow:none!important;background-clip:padding-box!important}.pda::before{display:none!important}.pda .eu{grid-template-columns:62px 1fr;margin-bottom:8px}.pda .eu img{width:62px;height:62px;border-color:#2f7a52}.pda h3{color:#0e3b2a}.pda .muted{color:#2d5846}.pda .btn.sm{background:#eef7f0;color:#14402f;border-color:#6aa584;box-shadow:none}.pda .btn.sm.on{background:#2f7a52;color:#fff}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px;margin:4px 0 10px}.app{border:0;background:none;color:#12342a;font:700 13px var(--ti);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:2px 0;min-width:0;overflow-wrap:anywhere}.app:active .hex{transform:scale(.92)}.hex{display:block;width:64px;height:64px;background:url(/img/pda_icones.webp) calc(var(--i)*-64px) 0/calc(64px*9) 64px,linear-gradient(#e9e9ec,#b9bcc4);clip-path:polygon(23% 0,77% 0,100% 50%,77% 100%,23% 100%,0 50%)}
+.pdaBase{position:absolute;left:0;right:0;bottom:calc(-24*var(--u));height:calc(24*var(--u));background:none;border:0;cursor:pointer}
 .saga{background:var(--p1);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin:10px 0;padding:0 12px 12px}.saga .cenaS{height:104px;margin:0 -12px 8px;background-size:cover;background-position:center 30%;display:flex;align-items:flex-end}.saga .cenaS b{width:100%;padding:18px 12px 7px;font:700 19px var(--ti);color:#fff;background:linear-gradient(transparent,rgba(8,8,20,.88))}.saga p{margin:4px 0 9px}.saga .btn{width:100%}.px{image-rendering:pixelated}
 .mis{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:7px 0}.mis.pronta{border-color:var(--gold)}.mis.feita{opacity:.55}.mis b{display:block;font:700 15px var(--ti)}.tag{font:700 11px var(--ti);border-radius:7px;padding:1px 7px;background:var(--p3);margin-left:6px}
 .linhaC{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:7px 9px;margin:6px 0}.linhaC .carta{width:44px}.linhaC small{display:block;color:var(--mut);font-size:12px}
@@ -106,7 +113,7 @@ import { tocar, efeito, som, ajustarSom } from '/js/som.js';
 import { criarLupa, dadosCarta } from '/js/lupa.js';
 import { abrirBooster } from '/js/booster.js';
 import { icone } from '/js/icones.js';
-import { estiloRetrato } from '/js/retratos.js';
+import { estiloRetrato, busto } from '/js/retratos.js';
 import { TELAS, NPCS, FALAS, FALAS_BC, DUELISTAS, NOMES, ILHA, CIDADE_BC, PRELIMINARES, LOCALIZADORAS, FINAIS, PACOTES, ESPACO_PADRAO, ESTRELAS_CASTELO, vitoriasRua, MISSOES, PORTOES, PROVAS, NOMES_GEN, etapaLoja } from '/js/historia-dados.js';
 import * as AC from '/js/academia.js';
 {
@@ -127,7 +134,7 @@ void loadImg; await carregarGente();
 const cenImg = {};
 const cenURL = (n) => `/img/cen/${atlas.cenarios[n][0]}`;
 function cena(n) { if (!cenImg[n]) { const i = new Image(); i.src = cenURL(n); cenImg[n] = i; } return cenImg[n]; }
-setTimeout(() => Object.keys(atlas.cenarios).forEach(cena), 400);
+setTimeout(() => Object.keys(atlas.cenarios).filter((k) => !k.startsWith('gx_')).forEach(cena), 400);
 const NOVO_KEY = 'ygo-goat-novo';
 
 let save = migrar(carregar(), camp);
@@ -147,6 +154,8 @@ const ALIAS = { weevil_ilha: 'weevil', rex_ilha: 'rex', joey_treino: 'joey', mai
 const rosto = {}; // alunos sem retrato próprio mostram o busto do boneco do mapa
 function retrato(id, e = 0, px = 150) {
   id = ALIAS[id] || String(id).replace(/^ac_/, '').replace(/^exame$/, 'iris').replace(/^sombra$/, 'elias');
+  if (id.startsWith('eco_')) { const g = busto(id.slice(4), 2, Math.min(290, innerWidth * 0.68, innerHeight * 0.36)); if (g) return `<div class="eco">${g}</div>`; }
+  { const g = busto(id, e, Math.min(290, innerWidth * 0.68, innerHeight * 0.36)); if (g) return g; }
   if (rosto[id]) return `<div class="mold"><img class="px" alt="" src="${rosto[id]}" style="display:block;width:${px}px;height:${px}px"></div>`;
   if (id === 'eu') return `<div class="mold"><img class="px" alt="" src="${spr.eu}" style="display:block;width:${px}px;height:${px}px"></div>`;
   if (id === 'gato' || id === 'dona') return `<img class="px" alt="" src="${spr[id] || ''}" style="height:${px * 1.2}px">`;
@@ -166,7 +175,7 @@ function falar(linhas, fundo) {
   return new Promise((done) => {
     const d = $('dlg'); d.classList.add('on');
     d.style.backgroundImage = `url(${fundo ? fundoURL(fundo) : dlgFundo || ''})`;
-    d.style.imageRendering = 'pixelated';
+    d.style.imageRendering = 'pixelated'; d.classList.toggle('foto', /\/gx_/.test(d.style.backgroundImage));
     let i = 0, timer = null, cheio = false;
     const mostra = () => {
       const l = linhas[i]; const nome = l.q === 'eu' ? H.nome : l.q ? l.nome || NOMES[l.q] || l.q : '';
@@ -206,7 +215,7 @@ const fecharDlg = () => $('dlg').classList.remove('on');
 let tt;
 function toast(t, ms = 1600) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), ms); }
 const sheet = $('sheet'), panel = $('panel');
-function abrir(html, bind) { panel.innerHTML = html; sheet.classList.add('on'); panel.scrollTop = 0; bind?.(); }
+function abrir(html, bind) { panel.classList.remove('pda'); panel.style.scale = ''; panel.innerHTML = html; sheet.classList.add('on'); panel.scrollTop = 0; bind?.(); }
 function fechar() { sheet.classList.remove('on'); }
 sheet.addEventListener('click', (e) => { if (e.target === sheet && !sheet.dataset.lock) fechar(); });
 
@@ -346,6 +355,7 @@ function creditos() {
   abrir(`<h3>Créditos</h3><p class="muted">Jogo pessoal, sem fins comerciais. Yu-Gi-Oh! pertence a Kazuki Takahashi e à Konami.</p>
   <p><b>Sprites e cenários extraídos por:</b><br>Lalalei2001 (retratos de Reshef of Destruction)<br>Phongpon e King|Mickey (pacotes de 7 Trials to Glory)<br>Twilight Shadow (cenários de The Sacred Cards)<br>Ragengow (fundos de Dark Duel Stories)<br>Loja do Vovô de Dungeon Dice Monsters (The Spriters Resource)<br>Personagens do mapa de 7 Trials to Glory (folha enviada por você)</p>
   <p><b>Academia Meridiano:</b> história, personagens, retratos e cenários originais, feitos para este jogo.</p>
+  <p><b>Visitantes do intercâmbio (Jaden, Alexis, Chazz, Bastion e Syrus):</b> personagens de Yu-Gi-Oh! GX. Sprites de Tag Force extraídos por metaldodomon (The Spriters Resource), folhas enviadas por você. Mapa da ilha e PDA de Duel Academy extraídos por Grave The Undead; cenários da ilha de Spirit Caller. Imagens enviadas por você. As falas e missões foram escritas para este jogo.</p>
   <p><b>Música e efeitos sonoros:</b> compostos para este jogo, gerados no próprio navegador.</p>
   <p><b>Motor de duelo:</b> EDOPro / ProjectIgnis (ocgcore). <b>Dados das cartas:</b> ProjectIgnis BabelCDB e YGOJSON.</p>
   <button class="btn pri" style="width:100%" id="ok">Fechar</button>`, () => ($('ok').onclick = fechar));
@@ -387,10 +397,10 @@ function criarPersonagem(jaTemDeck, editar, saga = 'classico') {
   document.querySelectorAll('.abasC [data-aba]').forEach((b) => (b.onclick = () => { aba = b.dataset.aba; opcoes(); $('opsC').scrollTop = 0; }));
   document.querySelectorAll('.gira').forEach((b) => (b.onclick = () => (giro += +b.dataset.g))); cv2.onclick = () => giro++;
   $('sorteio').onclick = () => { v = sortearVisual(); efeito('magia'); opcoes(); };
-  $('voltar').onclick = () => (editar ? (H.cap >= 2 ? telaIlha() : telaMundo()) : telaTitulo());
+  $('voltar').onclick = () => (editar ? voltarMapa() : telaTitulo());
   $('pronto').onclick = async () => {
     const nome = $('nome').value.trim(); if (!nome) { toast('Escolha um nome.'); $('nome').focus(); return; }
-    if (editar) { H.nome = nome; H.visual = { ...v }; persistir(); await atualizarSprite(); toast('Visual salvo.'); H.cap >= 2 ? telaIlha() : telaMundo(); return; }
+    if (editar) { H.nome = nome; H.visual = { ...v }; persistir(); await atualizarSprite(); toast('Visual salvo.'); voltarMapa(); return; }
     H = novaHistoria(saga, { nome, visual: { ...v }, flags: { starter: !!jaTemDeck } });
     if (save) save.moedas ??= 300;
     persistir(); entrarJogo(true);
@@ -400,6 +410,7 @@ function criarPersonagem(jaTemDeck, editar, saga = 'classico') {
 async function entrarJogo(inicio) {
   await atualizarSprite();
   if (H.cap >= 2) return telaIlha();
+  if (H.ilhaGX) { telaCampus(); return posDuelo(); }
   telaMundo();
   if (inicio && naAcademia()) { await falar(AC.CENAS.chegada(H.nome), 'ac_portao'); fecharDlg(); }
   else if (inicio) {
@@ -412,6 +423,8 @@ async function entrarJogo(inicio) {
     fecharDlg();
   }
   await posDuelo();
+  // quem já tinha passado da primeira aula antes de os visitantes existirem vê a chegada ao abrir o mapa
+  if (naAcademia() && save && !H.flags.inter && AC.chegouEm(ctx(), 'primeiros') && !AC.noiteAc(save, H)) await chegadaVisitantes();
 }
 
 /* ---------- mundo (andar no mapa) ---------- */
@@ -421,7 +434,7 @@ function parar() { if (raf) cancelAnimationFrame(raf); raf = null; }
 function npcsDaTela() { return (NPCS[H.tela] || []).filter((n) => !n.se || n.se(ctx())); }
 function espaco() { return TELAS[H.tela].espaco || ESPACO_PADRAO; }
 function objetivo() {
-  if (naAcademia()) return AC.objetivoAc(save, H);
+  if (naAcademia()) { const m = MISSOES.find((x) => x.id === 'ac_penumbra'); return estado(m) === 'ativa' ? m.objetivo(ctx()) : AC.objetivoAc(save, H); }
   if (!H.flags.starter) return 'Vá até a Kame Game (loja do Vovô Muto), no canto oeste da praça sul.';
   const r = vitoriasRua(save), nv = nivel(save);
   const treino = (alvo) => `Treine até o nível ${alvo} (você está no ${nv}): duelistas da praça, revanches e missões dão XP.`;
@@ -437,6 +450,7 @@ function hud() {
   aneis(); $('moedas').textContent = `🪙 ${save?.moedas ?? 0}`;
   $('objetivo').textContent = '🎯 ' + objetivo();
 }
+const voltarMapa = () => (H.ilhaGX ? telaCampus() : H.cap >= 2 ? telaIlha() : telaMundo());
 function telaMundo() {
   mostrarTela('mundo'); hud(); montarSaidas();
   dlgFundo = fundoURL(H.tela);
@@ -459,6 +473,7 @@ function montarSaidas() {
 function destravado(t) { if (AC.TRAVAS_AC[t]) return AC.TRAVAS_AC[t].aberta(ctx()); return t === 'kcPorta' ? !!H.flags.ingresso : true; }
 async function sair(s) {
   if (s.trava && !destravado(s.trava)) { await falar(AC.TRAVAS_AC[s.trava]?.falas || FALAS.guarda(ctx())); fecharDlg(); return; }
+  if (s.viagem) { await falar([{ t: 'O ônibus desce a serra até o porto. Uma balsa espera com o motor ligado.' }], 'ac_portao'); fecharDlg(); H.ilhaGX = true; persistir(); return telaCampus(); }
   const de = H.tela; H.tela = s.para; cam.x = null;
   if (s.chega) [H.x, H.y] = s.chega;
   else { const e = espaco(); const m = { n: [H.x, e[3] - 4], s: [H.x, e[1] + 4], l: [e[0] + 4, H.y], o: [e[2] - 4, H.y] }[s.b]; [H.x, H.y] = m; H.x = Math.min(Math.max(H.x, e[0]), e[2]); H.y = Math.min(Math.max(H.y, e[1]), e[3]); }
@@ -580,6 +595,10 @@ function clima(t) {
     if (tela !== 'beco') for (let i = 0; i < 6; i++) { const q = (s * 0.11 + pseudo(i)) % 1; g.fillStyle = ['#6fae4a', '#9cc45a', '#e0b050'][i % 3]; g.save(); g.translate(pseudo(i + 3) * 260 - q * 70 + Math.sin(s * 2 + i) * 5, q * 185 - 12); g.rotate(s * 2 + i); g.fillRect(-1.4, -0.7, 2.8, 1.4); g.restore(); }
     if (tela === 'fonte') for (let i = 0; i < 14; i++) { const q = (s * 0.9 + i / 14) % 1, a = i * 2.4; g.fillStyle = `rgba(225,245,255,${0.9 * (1 - q)})`; g.fillRect(120 + Math.cos(a) * q * 24, 88 + Math.sin(a) * q * 9 - Math.sin(q * 3.1) * 14, 1.5, 1.5); }
   }
+  if (naAcademia() && save && AC.ecoAtual(save, H)) { // Penumbra: véu violeta e grãos de luz subindo
+    g.fillStyle = 'rgba(46,14,92,.42)'; g.fillRect(0, 0, 240, 160);
+    for (let i = 0; i < 18; i++) { const q = (s * 0.09 + pseudo(i)) % 1; g.fillStyle = `rgba(196,140,255,${0.75 * (1 - q)})`; g.fillRect(pseudo(i + 7) * 240 + Math.sin(s + i) * 5, 160 - q * 170, 1.4, 1.4); }
+  }
   const hr = new Date().getHours() + new Date().getMinutes() / 60, noite = naAcademia() && AC.noiteAc(save, H) ? 1 : hr >= 19.5 || hr < 5 ? 1 : hr >= 17.5 ? (hr - 17.5) / 2 : hr < 6.5 ? (6.5 - hr) / 1.5 : 0;
   if (!dentro && noite > 0) {
     if (hr > 17 && hr < 19.5 && noite < 1) { g.fillStyle = `rgba(255,120,40,${0.12 * noite})`; g.fillRect(0, 0, 240, 160); }
@@ -592,7 +611,9 @@ function desenharMundo(t) {
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#05060e'; g.fillRect(0, 0, cv.width, cv.height); g.restore();
   const fundo = cena(H.tela); if (fundo.complete && fundo.naturalWidth) g.drawImage(fundo, 0, 0, 240, 160);
   const lista = npcsDaTela().map((n) => ({ y: n.y, f: () => {
-    const longe = Math.hypot(H.x - n.x, H.y - n.y) > 60; desenhar(g, n.v || (naAcademia() && AC.VISUAIS[n.id]) || n.id, n.x, n.y, longe ? 'down' : Math.abs(H.x - n.x) > Math.abs(H.y - n.y) ? (H.x < n.x ? 'left' : 'right') : H.y < n.y ? 'up' : 'down', n.id === 'gato' && Math.sin(t / 900) > 0.6 ? t / 200 : null);
+    const longe = Math.hypot(H.x - n.x, H.y - n.y) > 60;
+    if (n.eco) { const o = g.createRadialGradient(n.x, n.y - 14, 2, n.x, n.y - 14, 30); o.addColorStop(0, `rgba(150,80,255,${0.5 + 0.15 * Math.sin(t / 300)})`); o.addColorStop(1, 'rgba(60,20,120,0)'); g.fillStyle = o; g.fillRect(n.x - 30, n.y - 44, 60, 60); g.globalAlpha = 0.62 + 0.14 * Math.sin(t / 240); }
+    desenhar(g, n.v || (naAcademia() && AC.VISUAIS[n.eco || n.id]) || n.eco || n.id, n.x, n.y, longe ? 'down' : Math.abs(H.x - n.x) > Math.abs(H.y - n.y) ? (H.x < n.x ? 'left' : 'right') : H.y < n.y ? 'up' : 'down', n.id === 'gato' && Math.sin(t / 900) > 0.6 ? t / 200 : null); g.globalAlpha = 1;
     const marca = temNovidade(n.id);
     if (marca) { const b = Math.sin(t / 200) * 1.2, ty = n.y - AG - 2 + b; g.font = 'bold 12px system-ui'; g.textAlign = 'center'; g.lineWidth = 2.5; g.strokeStyle = '#140e08'; g.fillStyle = marca === '?' ? '#7fd08a' : '#d9a640'; g.strokeText(marca, n.x, ty); g.fillText(marca, n.x, ty); }
   } }));
@@ -611,7 +632,7 @@ function temNovidade(id) {
   const m = missoesDe(id);
   if (m.some((x) => estado(x) === 'ativa' && x.pronta(ctx()))) return '?';
   if (m.some((x) => !estado(x) && x.disponivel(ctx())) || m.some((x) => estado(x) === 'ativa' && x.duelo?.npc === id && !x.pronta(ctx()))) return '!';
-  if (naAcademia()) return AC.marcaAc(save, H, id);
+  if (naAcademia()) return id.startsWith('eco_') ? '!' : AC.marcaAc(save, H, id);
   if (id === 'vovo') return (!H.flags.starter || (!H.flags.ingresso && vitoriasRua(save) >= 3 && nivel(save) >= PORTOES.ingresso)) && '!';
   if (H.cap >= 3) {
     const v = save?.vitorias || {};
@@ -786,8 +807,20 @@ async function falarVovo() {
 /* ---------- Academia ---------- */
 const HORA_EXTRA = async () => { const h = AC.horas(save, H); await falar([{ t: h >= 12 ? 'A décima segunda hora se acende no Mostrador!' : h === 11 ? 'Onze horas no Mostrador. A décima segunda luz pisca, mas não acende: ela espera o relógio da torre.' : `Mais uma hora no Mostrador! (${h}/12)` }]); };
 const posicionar = (tela, x, y) => { H.tela = tela; H.x = x; H.y = y; alvo = null; cam.x = null; persistir(); telaMundo(); };
+async function chegadaVisitantes() { H.flags.inter = true; persistir(); await falar(AC.CENAS.intercambio, 'ac_portao'); fecharDlg(); }
+/** Conversa com os visitantes: missão, papo do momento e duelo (com quem está no mapa ou com o amigo ao lado). */
+async function conversarVisitante(n) {
+  const amigo = AC.DUPLA[n.id], quem = [n.id, amigo].filter(Boolean), fala = AC.FALAS_AC[n.id](ctx());
+  const antes = JSON.stringify(H.missoes || {});
+  if (await conversarMissao(n.id) && (H.duelo || JSON.stringify(H.missoes || {}) !== antes)) return; // recusar uma missão não impede de conversar e duelar
+  await falar(fala);
+  const ops = quem.map((k) => `Duelar com ${NOMES[k]}`), i = await escolher('E aí, vai encarar?', n.id, [...ops, 'Até mais'], 1); fecharDlg();
+  if (quem[i]) return desafiar('ac_' + quem[i], { falaDe: quem[i] });
+}
 async function conversarAc(n) {
   const p = AC.passoAc(save, H), F = H.flags;
+  if (n.eco) return desafiar('ac_' + n.id, { falaDe: n.id });
+  if (AC.VISITANTES.includes(n.id)) { const antes = !!AC.ecoAtual(save, H); await conversarVisitante(n); if (!antes && AC.ecoAtual(save, H)) { await falar(AC.CENAS.penumbra); fecharDlg(); hud(); montarSaidas(); } return; }
   if (p === 'exame' && n.id === 'iris') {
     if (!F.starter) { await falar([...AC.CENAS.convite, ...AC.CENAS.starter]); fecharDlg(); return escolherStarter(() => conversarAc({ id: 'iris', ok: true })); }
     if (!n.ok) { await falar(AC.CENAS.convite); fecharDlg(); }
@@ -823,16 +856,22 @@ async function aula() {
     await falar([{ q: 'iris', t: `${ok ? 'Certo!' : `Não. A resposta é: ${ops[0].toLowerCase()}.`} ${porque}`, e: ok ? 0 : 1 }]);
   }
   const m = 50 + 50 * certas; save.moedas = (save.moedas || 0) + m;
-  await falar([{ t: `Você acertou ${certas} de 3 e recebeu ${m} moedas.` }, ...AC.CENAS.aulaFim]); fecharDlg(); H.flags.aula = true; persistir(); hud();
+  await falar([{ t: `Você acertou ${certas} de 3 e recebeu ${m} moedas.` }, ...AC.CENAS.aulaFim]); H.flags.aula = true; await chegadaVisitantes(); hud();
 }
 async function posDueloAc(du, id, ganhou) {
   const D = du.gen ? DUELISTAS.genAC : DUELISTAS[id] || DUELISTAS.genAC, primeira = ganhou && save.vitorias[id] === 1, C = AC.CENAS;
+  if (H.ilhaGX) { const n = AC.ILHA_GX.find((x) => x.id === du.no) || AC.ILHA_GX.find((x) => x.npcs?.includes(id.slice(3))); if (n) dlgFundo = fundoURL(cenaGX(n)); }
   if (du.v) rosto[du.nome] = bustoURL(du.v);
   await falar((ganhou ? D.vence : D.perde).map((t) => ({ q: du.nome || id, t, e: 1 })));
   if (du.gen && ganhou) { H.alunosVenc = (H.alunosVenc || 0) + 1; const antes = AC.horas(save, H); if (antes < 11) { H.horasAlunos = (H.horasAlunos || 0) + 1; persistir(); await HORA_EXTRA(); if (AC.passoAc(save, H) === 'inscricao') await falar([{ q: 'eu', t: 'Seis horas! Já posso me inscrever no torneio. A Íris deve estar na arena.' }]); } persistir(); }
+  if (id.startsWith('ac_eco_')) {
+    const n = AC.ECOS.filter(([k]) => save.vitorias['ac_eco_' + k]).length;
+    if (!ganhou) { const m = Math.min(AC.PERDA_PENUMBRA, save.moedas || 0); save.moedas -= m; persistir(); await falar([{ t: `A Penumbra cobra o preço: ${m} moedas ficaram para trás.` }]); }
+    else if (primeira) await falar(n < 4 ? [{ t: `O eco se desfaz em treze badaladas curtas. Um pedaço roubado volta para o dono. (${n}/4)` }] : [{ t: 'O último eco se desfaz rindo. A Penumbra racha como vidro, e a noite volta a ter estrelas.' }, { t: 'Conte à Alexis, na sala de aula.' }]);
+  }
   if (id === 'ac_exame' && !ganhou) posicionar('ac_portao', 120, 130);
   if (primeira && id === 'ac_exame') { await falar(C.aprovado); posicionar('ac_patio', 120, 146); }
-  else if (primeira && ['ac_teo', 'ac_livia', 'ac_simao', 'ac_bento', 'ac_bia', 'ac_otto', 'ac_nara', 'ac_sombra', 'ac_elias'].includes(id)) await HORA_EXTRA();
+  else if (primeira && ['ac_teo', 'ac_livia', 'ac_simao', 'ac_bento', 'ac_bia', 'ac_otto', 'ac_nara', 'ac_sombra', 'ac_elias', ...AC.VISITANTES.map((k) => 'ac_' + k)].includes(id) && (id === 'ac_elias' || !save.vitorias.ac_elias)) await HORA_EXTRA();
   if (primeira) {
     if ((id === 'ac_teo' || id === 'ac_livia') && AC.passoAc(save, H) === 'esquecido') { await falar(C.primeirosFim, 'ac_quarto'); posicionar('ac_quarto', 100, 100); }
     const depois = { ac_simao: C.simaoFim, ac_bia: C.biaFim, ac_otto: C.ottoFim, ac_nara: C.naraFim, ac_sombra: C.sombraFim, ac_elias: C.finalFim }[id];
@@ -843,7 +882,7 @@ async function posDueloAc(du, id, ganhou) {
   const mis = ganhou && MISSOES.find((m) => estado(m) === 'ativa' && m.duelo?.op === id);
   if (mis && !mis.pronta(ctx())) await falar([{ t: `Missão "${mis.titulo}": ${mis.objetivo(ctx())}` }]);
   else if (mis) { H.flags['av_' + mis.id] = true; persistir(); await conversarMissao(mis.quem); }
-  fecharDlg(); avisarMissoes(); persistir(); hud(); montarSaidas();
+  fecharDlg(); avisarMissoes(); persistir(); if (H.ilhaGX) return telaCampus(); hud(); montarSaidas();
 }
 function escolherStarter(depois) {
   sheet.dataset.lock = '1';
@@ -901,7 +940,7 @@ function lojaVenda() {
   });
 }
 const LUPA = criarLupa({ efeito, dados: (id) => { const c = porId.get(id); return c && dadosCarta(c, { img: imgCarta(id), raridade: RAR_NOME[c.raridade] || 'Comum', save }); } });
-const hudTudo = () => { if (H.cap >= 2) { $('moedas2').textContent = `🪙 ${save.moedas}`; aneis(); } else hud(); };
+const hudTudo = () => { if (H.cap >= 2 || H.ilhaGX) { $('moedas2').textContent = `🪙 ${save.moedas}`; aneis(); } else hud(); };
 
 /* ---------- trocas ---------- */
 const linhaCarta = (c) => (c.tipo === 'Monstro' ? `Nível ${c.nivel} · ${c.raca} · ${c.atributo} · ${c.atk}/${c.def}` : c.tipo + (c.subtipos.length ? ' ' + c.subtipos.join(' ') : ''));
@@ -1018,16 +1057,54 @@ async function comprar(p, qtd = 1) {
 /* ---------- menu ---------- */
 function menu() {
   const s = som(), c = C.conta(), sg = (k, t) => `<button class="btn sm ${s[k] ? 'on' : ''}" style="flex:1" data-sm="${k}">${s[k] ? '✓ ' : ''}${t}</button>`;
-const tile = (id, ic, t) => `<button class="btn" id="${id}">${icone(ic)}${t}</button>`;
+const PDA = { mVis: 0, mMis: 1, mCol: 2, mHist: 3, mLivre: 4, mTit: 5, mConta: 6, mOnline: 7, mTreino: 8 };
+  const tile = (id, t) => `<button id="${id}" class="app"><span class="hex px" style="--i:${PDA[id]}"></span>${t}</button>`;
   abrir(`<div class="eu"><img class="px" alt="" src="${spr.eu}"><div><h3>${esc(H.nome)}</h3><p class="muted">Nível ${nivel(save)} · 🪙 ${save?.moedas ?? 0} · ${save ? Object.values(save.colecao).reduce((a, b) => a + b, 0) : 0} cartas${H.cap >= 3 ? `<br>${locais()} de ${LOCALIZADORAS} cartas localizadoras` : H.cap >= 2 ? `<br>⭐ ${H.estrelas} de 10 estrelas` : naAcademia() ? `<br>Casa ${AC.CASAS[H.casa || 'ferrugem'].nome} · ${AC.horas(save, H)} de 12 horas` : ''}</p></div></div>
-    <div class="tiles">${tile('mLivre', 'duelo', 'Duelo Livre')}${tile('mOnline', 'online', 'Duelo online')}${tile('mCol', 'colecao', 'Coleção')}${tile('mTreino', 'treino', 'Treino passivo')}${tile('mVis', 'duelista', 'Mudar visual')}${tile('mHist', 'mapa', 'Histórias')}${tile('mConta', 'nuvem', c?.token ? esc(c.usuario) : 'Entrar na conta')}</div>
-    <div class="col"><div style="display:flex;gap:8px">${sg('musica', 'Música')}${sg('efeitos', 'Efeitos')}</div><button class="btn" id="mTit">Voltar ao título</button><button class="btn pri" id="mOk">Continuar jogando</button></div>
-    <p class="muted" style="margin-bottom:0">${C.logado() ? 'O jogo salva sozinho neste aparelho e na nuvem.' : 'O jogo salva sozinho neste aparelho. Crie uma conta para não perder o progresso.'}</p>`, () => {
+    <div class="apps">${tile('mVis', 'Visual')}${tile('mMis', 'Missões')}${tile('mCol', 'Coleção')}${tile('mHist', 'Histórias')}${tile('mLivre', 'Duelo Livre')}${tile('mOnline', 'Online')}${tile('mTreino', 'Treino')}${tile('mConta', c?.token ? esc(c.usuario) : 'Conta')}${tile('mTit', 'Título')}</div>
+    <div class="col"><div style="display:flex;gap:8px">${sg('musica', 'Música')}${sg('efeitos', 'Efeitos')}</div></div>
+    <p class="muted" style="margin:8px 0 0">${C.logado() ? 'O jogo salva sozinho neste aparelho e na nuvem.' : 'O jogo salva sozinho neste aparelho. Crie uma conta para não perder o progresso.'}</p><button id="mOk" class="pdaBase" aria-label="Continuar jogando"></button>`, () => {
+    panel.classList.add('pda'); panel.style.setProperty('--u', `${Math.min(innerWidth - 12, 440) / 120}px`); $('mMis').onclick = painelMissoes;
+    panel.style.scale = ''; panel.style.transformOrigin = '50% 100%'; const alt = panel.offsetHeight; if (alt > innerHeight - 8) panel.style.scale = (innerHeight - 8) / alt; // telas baixas: o PDA encolhe inteiro
     $('mLivre').onclick = () => { persistir(); ir('/jogo.html?tab=duelistas'); }; $('mOnline').onclick = () => { persistir(); ir('/online.html'); }; $('mCol').onclick = () => { persistir(); ir('/jogo.html?tab=colecao'); };
     $('mTreino').onclick = painelTreino; $('mHist').onclick = painelHistorias; $('mVis').onclick = () => { fechar(); criarPersonagem(true, true); }; $('mConta').onclick = () => painelConta();
     panel.querySelectorAll('[data-sm]').forEach((b) => (b.onclick = () => { ajustarSom(b.dataset.sm, !s[b.dataset.sm]); menu(); }));
     $('mTit').onclick = () => { persistir(); fechar(); telaTitulo(); }; $('mOk').onclick = fechar;
   });
+}
+/* ---------- ilha dos visitantes ---------- */
+const cenaGX = (n) => { const k = `gx_${n.id}_${AC.periodo()}`; return atlas.cenarios[k] ? k : `gx_${n.id}_d`; };
+let rolagemGX = null;
+function telaCampus() {
+  mostrarTela('ilha'); parar(); aneis(); const per = AC.periodo(), c = ctx();
+  $('loc2').textContent = 'Ilha dos visitantes'; $('estrelas2').textContent = AC.NOME_PERIODO[per]; $('moedas2').textContent = `🪙 ${save.moedas ?? 0}`;
+  const post = MISSOES.find((m) => m.id === 'ac_postais'); $('objetivo2').textContent = '🎯 ' + (estado(post) === 'ativa' ? post.objetivo(c) : 'Visite os lugares, duele com quem encontrar e volte pelo Porto.');
+  const marca = (n) => (n.npcs || []).map(temNovidade).find(Boolean) || (n.npcs || []).map((k) => temNovidade(k)).find(Boolean);
+  const novo = (n) => !H.flags['gx_' + n.id];
+  $('mapa').innerHTML = `<div class="gx"><div class="gxMapa" id="gxMapa"><div class="gxArte px" style="background-image:url(/img/cen/gx_mapa_${per}.webp)">${AC.ILHA_GX.map((n) => `<button class="gxPino ${novo(n) ? 'novo' : ''}" style="left:${n.x}%;top:${n.y}%" data-n="${n.id}" aria-label="${esc(n.nome)}"></button>`).join('')}</div></div>
+    <div class="gxGrade">${AC.ILHA_GX.map((n) => { const m = marca(n); return `<button class="gxLugar" data-n="${n.id}"><span class="px" style="background-image:url(${cenURL(cenaGX(n))})"></span><b>${esc(n.nome)}</b><small>${n.porto ? 'Voltar à Academia' : n.loja ? 'Pacotes e trocas' : (n.npcs || []).map((k) => NOMES[k]).join(', ') || 'Duelistas'}</small>${m ? `<i>${m}</i>` : novo(n) ? '<i class="n">novo</i>' : ''}</button>`; }).join('')}</div></div>`;
+  $('mapa').querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { const n = AC.ILHA_GX.find((x) => x.id === b.dataset.n); rolagemGX = $('gxMapa').scrollLeft; noCampus(n); }));
+  const gm = $('gxMapa'); gm.scrollLeft = rolagemGX ?? (gm.scrollWidth - gm.clientWidth) * 0.42;
+}
+async function noCampus(n) {
+  const fundo = cenaGX(n); dlgFundo = fundoURL(fundo);
+  if (!H.flags['gx_' + n.id]) { H.flags['gx_' + n.id] = true; persistir(); await falar(n.chegada, fundo); avisarMissoes(); }
+  const ops = [];
+  for (const k of n.npcs || []) ops.push([`${temNovidade(k) ? '❗ ' : ''}Falar com ${NOMES[k]}`, async () => { const antes = JSON.stringify(H.missoes || {}); if (await conversarMissao(k, fundo) && (H.duelo || JSON.stringify(H.missoes || {}) !== antes)) return H.duelo ? null : telaCampus(); await desafiar('ac_' + k, { falaDe: k, fundo, senao: telaCampus }); }]);
+  if (n.farm) ops.push(['Duelar com quem estiver aqui (dá XP)', async () => { await desafiarGenerico({ gen: n.farm, semente: n.x }, { ...n, fundo }); if (!H.duelo) telaCampus(); }]);
+  if (n.loja) ops.push(['Ver pacotes', () => { telaCampus(); loja(); }], ['Trocar cartas', () => { telaCampus(); painelTroca('dona'); }]);
+  if (n.porto) ops.push(['⛴ Voltar à Academia Meridiano', () => { delete H.ilhaGX; H.tela = 'ac_portao'; H.x = 196; H.y = 140; cam.x = null; persistir(); telaMundo(); }]);
+  ops.push(['Voltar ao mapa', telaCampus]);
+  if (n.acha && !H.flags['gxi_' + n.id]) ops.unshift(['🔍 Explorar o lugar', async () => {
+    H.flags['gxi_' + n.id] = true; const l = [{ t: n.acha.t }];
+    if (n.acha.moedas) { save.moedas = (save.moedas || 0) + n.acha.moedas; l.push({ t: `Você encontrou ${n.acha.moedas} moedas!` }); }
+    const id = porNome.get(n.acha.carta); if (id) { adicionar(save, [id]); l.push({ t: `Você encontrou a carta ${nomeCarta(id)}! Toque nela para ler.`, carta: id }); }
+    persistir(); await falar(l, fundo); return noCampus(n);
+  }]);
+  // a cena do lugar com quem está nele; tocar no personagem é o mesmo que escolher falar com ele
+  const d = $('dlg'); d.style.backgroundImage = `url(${dlgFundo})`; d.style.imageRendering = 'pixelated'; d.classList.add('foto');
+  const p = escolher(n.nome, null, ops.map((o) => o[0]));
+  if (n.npcs) { const w = Math.min(n.npcs.length > 1 ? 210 : 290, innerWidth * (n.npcs.length > 1 ? 0.52 : 0.68), innerHeight * 0.34); poeRet(`<div class="grupo">${n.npcs.map((k) => `<button data-fala="${k}" aria-label="Falar com ${NOMES[k]}">${busto(k, 0, w)}</button>`).join('')}</div>`); $('dlgRet').querySelectorAll('[data-fala]').forEach((b, k) => (b.onclick = (ev) => { ev.stopPropagation(); $('dlgOps').querySelector(`[data-i="${k}"]`)?.click(); })); }
+  const i = await p; fecharDlg(); return ops[i][1]();
 }
 function painelDuelista() {
   const nv = nivelDe(save.xp);
