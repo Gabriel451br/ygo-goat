@@ -200,7 +200,7 @@ function falar(linhas, fundo) {
 }
 function escolher(pergunta, quem, opcoes, e = 0) {
   return new Promise((done) => {
-    const d = $('dlg'); d.classList.add('on');
+    const d = $('dlg'); if (!d.classList.contains('on')) { d.style.backgroundImage = `url(${dlgFundo || ''})`; d.style.imageRendering = 'pixelated'; d.classList.toggle('foto', /\/gx_/.test(dlgFundo || '')); } d.classList.add('on');
     const nome = quem === 'eu' ? H.nome : quem ? NOMES[quem] : '';
     $('dlgNome').style.display = nome ? '' : 'none'; $('dlgNome').textContent = nome;
     poeRet(quem ? retrato(quem, e, Math.min(190, innerWidth * 0.46)) : ''); setTimeout(() => { $('dlgRet').style.bottom = `${$('dlgBox').offsetHeight + 34}px`; }, 0);
@@ -862,7 +862,7 @@ async function posDueloAc(du, id, ganhou) {
   const D = du.gen ? DUELISTAS.genAC : DUELISTAS[id] || DUELISTAS.genAC, primeira = ganhou && save.vitorias[id] === 1, C = AC.CENAS;
   if (H.ilhaGX) { const n = AC.ILHA_GX.find((x) => x.id === du.no) || AC.ILHA_GX.find((x) => x.npcs?.includes(id.slice(3))); if (n) dlgFundo = fundoURL(cenaGX(n)); }
   if (du.v) rosto[du.nome] = bustoURL(du.v);
-  await falar((ganhou ? D.vence : D.perde).map((t) => ({ q: du.nome || id, t, e: 1 })));
+  await falar((ganhou ? D.vence : D.perde).map((t) => ({ q: du.nome || id, t, e: ganhou ? 3 : 1 }))); // perdeu: surpreso; ganhou: alegre
   if (du.gen && ganhou) { H.alunosVenc = (H.alunosVenc || 0) + 1; const antes = AC.horas(save, H); if (antes < 11) { H.horasAlunos = (H.horasAlunos || 0) + 1; persistir(); await HORA_EXTRA(); if (AC.passoAc(save, H) === 'inscricao') await falar([{ q: 'eu', t: 'Seis horas! Já posso me inscrever no torneio. A Íris deve estar na arena.' }]); } persistir(); }
   if (id.startsWith('ac_eco_')) {
     const n = AC.ECOS.filter(([k]) => save.vitorias['ac_eco_' + k]).length;

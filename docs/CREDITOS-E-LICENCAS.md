@@ -51,3 +51,8 @@ História, personagens, casas, retratos (`img/retratos3.webp`) e cenários (`img
 Jaden, Alexis, Chazz, Bastion e Syrus são personagens de Yu-Gi-Oh! GX (Kazuki Takahashi / Konami) e **não** são originais deste jogo. As artes (`img/bustos.webp`, `img/retratos4.webp`, `img/visitantes.webp`) são recortes de folhas de Tag Force enviadas pelo dono do projeto, com sprites de mapa extraídos por metaldodomon (The Spriters Resource). `tools/academia/monta.py` só recorta e encaixa as peças. Falas e missões foram escritas para este jogo.
 
 Os cenários da ilha (`img/cen/gx_*.webp`) são recortes de Yu-Gi-Oh! GX Spirit Caller (Konami), enviados pelo dono do projeto. O mapa (`img/cen/gx_mapa_*.webp`) e o PDA do menu (`img/pda.webp`, `img/pda_icones.webp`) são recortes de imagens de Yu-Gi-Oh! GX Duel Academy (Konami), extraídas por Grave The Undead e enviadas pelo dono do projeto.
+
+
+## Elenco original em alta
+
+Téo, Nara, Lívia, Otto e Bento (`img/bustos2.webp`, `img/retratos5.webp`) são personagens originais deste jogo, com arte gerada por IA no Canva a partir de descrições próprias, sem imagens de referência.
